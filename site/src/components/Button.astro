@@ -1,0 +1,32 @@
+---
+/** A link that looks like the dashboard's buttons, a size up. */
+interface Props {
+  href: string;
+  variant?: 'primary' | 'secondary';
+  size?: 'md' | 'lg';
+  star?: boolean;
+}
+const { href, variant = 'primary', size = 'lg', star = false } = Astro.props;
+const external = href.startsWith('http');
+---
+
+<a
+  href={href}
+  rel={external ? 'noopener' : undefined}
+  class:list={[
+    'inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-medium transition-colors',
+    size === 'lg' ? 'h-11 px-5 text-[0.9375rem]' : 'h-9 px-3.5 text-value',
+    variant === 'primary'
+      ? 'bg-brand text-brand-ink hover:bg-brand-hover'
+      : 'border border-line-field bg-chip text-fg hover:bg-active',
+  ]}
+>
+  {
+    star && (
+      <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" />
+      </svg>
+    )
+  }
+  <slot />
+</a>

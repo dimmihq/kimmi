@@ -54,6 +54,7 @@ jobs:
       - run: pnpm --filter @kimmi/browser build
       - run: pnpm --filter @kimmi/web test
       - run: pnpm --filter @kimmi/web build
+      - run: pnpm --filter @kimmi/site build
 
   image:
     runs-on: ubuntu-24.04

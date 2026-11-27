@@ -1,0 +1,33 @@
+---
+/**
+ * A block that sharpens up out of a blur as it scrolls in (see site.css).
+ * `onLoad` plays it with the page, for what is on screen from the first
+ * frame. `layer` keeps a large block on its own layer.
+ */
+interface Props {
+  as?: 'div' | 'li' | 'span' | 'dl';
+  layer?: boolean;
+  onLoad?: boolean;
+  chart?: boolean;
+  class?: string;
+  delay?: number;
+  y?: number;
+  scale?: number;
+  blur?: number;
+  duration?: number;
+}
+const { as: Tag = 'div', layer = false, onLoad = false, chart = false, class: className, delay = 0, y = 24, scale, blur, duration } = Astro.props;
+const vars = [
+  `--delay:${delay}s`,
+  `--y:${y}px`,
+  scale !== undefined && `--scale:${scale}`,
+  blur !== undefined && `--blur:${blur}px`,
+  duration !== undefined && `--duration:${duration}s`,
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<Tag data-reveal={chart ? 'chart' : ''} data-layer={layer ? '' : undefined} class:list={[className, onLoad && 'in']} style={vars}>
+  <slot />
+</Tag>

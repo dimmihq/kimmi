@@ -1,0 +1,24 @@
+---
+import { CONTAINER } from '../site';
+import Reveal from './Reveal.astro';
+
+/** One tag works anywhere a page is served; these are the places people ask about. */
+const sites = ['Plain HTML', 'React', 'Next.js', 'Vue', 'Svelte', 'Astro', 'Rails', 'Laravel', 'WordPress'];
+---
+
+<section class="py-16">
+  <div class:list={[CONTAINER, 'flex flex-col items-center gap-6 text-center']}>
+    <Reveal y={12}>
+      <p class="text-fg-meta text-value">One script tag, on any site</p>
+    </Reveal>
+    <ul class="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+      {
+        sites.map((site, i) => (
+          <Reveal as="li" delay={0.1 + i * 0.05} y={12} class="font-medium text-fg-tertiary text-section">
+            {site}
+          </Reveal>
+        ))
+      }
+    </ul>
+  </div>
+</section>

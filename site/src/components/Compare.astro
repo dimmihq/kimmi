@@ -1,0 +1,117 @@
+---
+import { CONTAINER } from '../site';
+import Reveal from './Reveal.astro';
+import SectionHead from './SectionHead.astro';
+
+/**
+ * PostHog's figures come from its repository as of November 2026: the
+ * services in docker-compose.hobby.yml and the memory its deploy-hobby
+ * script asks for. kimmi's are measured (see Speed).
+ */
+const POSTHOG_SERVICES = 48;
+const POSTHOG_MB = 8192;
+const KIMMI_MB = 118;
+
+const ROWS = [
+  { label: 'Where your data lives', kimmi: 'Your server', posthog: 'Your server', hosted: 'Their cloud' },
+  { label: 'Storage', kimmi: 'SQLite or PostgreSQL, disk or S3', posthog: 'PostgreSQL, ClickHouse, Kafka, Redis, object storage', hosted: 'Managed' },
+  { label: 'Services to run', kimmi: '1', posthog: String(POSTHOG_SERVICES), hosted: 'None' },
+  { label: 'Price', kimmi: 'Free, MIT', posthog: 'Free, plus the hardware', hosted: 'By sessions recorded' },
+];
+---
+
+<section id="compare" class="py-24 sm:py-32">
+  <div class={CONTAINER}>
+    <SectionHead
+      eyebrow="Compare"
+      title="One process, not a platform."
+      lead="A recording is a few hundred kilobytes of compressed JSON. It does not need a message queue and a column store to be kept and played back."
+    />
+
+    <div class="mt-14 grid gap-6 lg:grid-cols-2">
+      <Reveal chart delay={0.1} class="flex flex-col gap-6 rounded-3xl border border-line bg-panel p-6 sm:p-8">
+        <div>
+          <h3 class="text-fg text-title">Memory</h3>
+          <p class="mt-1 text-fg-meta text-value">What each needs to keep in RAM, drawn to the same scale.</p>
+        </div>
+        <div class="flex flex-col gap-5">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-baseline justify-between gap-4">
+              <span class="text-fg-tertiary text-value">Self-hosted PostHog, minimum</span>
+              <span class="shrink-0 font-mono text-fg text-value">8 GB</span>
+            </div>
+            <span class="relative h-3 overflow-hidden rounded-full bg-chip">
+              <span class="hbar absolute inset-0 rounded-full bg-bar-muted" style="--delay:0.2s"></span>
+            </span>
+          </div>
+          <div class="flex flex-col gap-2">
+            <div class="flex items-baseline justify-between gap-4">
+              <span class="text-fg-tertiary text-value">kimmi, peak while ingesting 26,000 events a second</span>
+              <span class="shrink-0 font-mono text-brand-fg text-value">{KIMMI_MB} MB</span>
+            </div>
+            <span class="relative h-3 overflow-hidden rounded-full bg-chip">
+              <span class="hbar absolute inset-y-0 left-0 rounded-full bg-brand" style={`width:${(KIMMI_MB / POSTHOG_MB) * 100}%;--delay:0.5s`}></span>
+            </span>
+          </div>
+        </div>
+      </Reveal>
+
+      <Reveal chart delay={0.2} class="flex flex-col gap-6 rounded-3xl border border-line bg-panel p-6 sm:p-8">
+        <div>
+          <h3 class="text-fg text-title">Services to run</h3>
+          <p class="mt-1 text-fg-meta text-value">Every square is a container that has to be up, patched and backed up.</p>
+        </div>
+        <div class="flex flex-col gap-5">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-baseline justify-between gap-4">
+              <span class="text-fg-tertiary text-value">Self-hosted PostHog</span>
+              <span class="shrink-0 font-mono text-fg text-value">{POSTHOG_SERVICES}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              {Array.from({ length: POSTHOG_SERVICES }, (_, i) => <span class="pop size-3.5 rounded-xs bg-bar-muted" style={`--delay:${0.2 + i * 0.02}s`} />)}
+            </div>
+          </div>
+          <div class="flex flex-col gap-2">
+            <div class="flex items-baseline justify-between gap-4">
+              <span class="text-fg-tertiary text-value">kimmi</span>
+              <span class="shrink-0 font-mono text-brand-fg text-value">1</span>
+            </div>
+            <div class="flex gap-1.5"><span class="pop size-3.5 rounded-xs bg-brand" style="--delay:1.3s"></span></div>
+          </div>
+        </div>
+      </Reveal>
+    </div>
+
+    <Reveal delay={0.1} class="mt-6 overflow-x-auto rounded-3xl border border-line bg-panel">
+      <table class="w-full min-w-[44rem] text-left text-value">
+        <thead>
+          <tr class="border-line border-b text-fg-meta">
+            <th class="px-6 py-4 font-medium sm:px-8"></th>
+            <th class="px-4 py-4 font-semibold text-brand-fg">kimmi</th>
+            <th class="px-4 py-4 font-medium">Self-hosted PostHog</th>
+            <th class="px-4 py-4 pr-6 font-medium sm:pr-8">Hosted replay tools</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            ROWS.map((row) => (
+              <tr class="border-line-subtle border-b last:border-b-0">
+                <th scope="row" class="px-6 py-4 font-normal text-fg-muted sm:px-8">{row.label}</th>
+                <td class="px-4 py-4 text-fg">{row.kimmi}</td>
+                <td class="px-4 py-4 text-fg-tertiary">{row.posthog}</td>
+                <td class="px-4 py-4 pr-6 text-fg-tertiary sm:pr-8">{row.hosted}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </Reveal>
+
+    <Reveal delay={0.2}>
+      <p class="mt-6 max-w-3xl text-fg-meta text-value">
+        PostHog figures from its repository in November 2026: the services in docker-compose.hobby.yml and the memory its installer asks
+        for. PostHog does far more than replay and analytics; this compares what it takes to run. kimmi measured as above.
+      </p>
+    </Reveal>
+  </div>
+</section>
