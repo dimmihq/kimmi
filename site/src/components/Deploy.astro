@@ -1,0 +1,55 @@
+---
+import { CONTAINER, RELEASES } from '../site';
+import Reveal from './Reveal.astro';
+import SectionHead from './SectionHead.astro';
+
+/** The release binary's size, and what the server we run for dimmi uses at rest. */
+const STATS = [
+  { value: '21 MB', label: 'The whole binary: server, worker and dashboard' },
+  { value: '13 MB', label: 'Memory at rest on the server we run ourselves' },
+  { value: '1', label: 'Process to start, back up and upgrade' },
+];
+---
+
+<section id="deploy" class="py-24 sm:py-32">
+  <div class:list={[CONTAINER, 'grid items-center gap-14 lg:grid-cols-2']}>
+    <div class="flex flex-col gap-12">
+      <SectionHead
+        eyebrow="07 Deploy"
+        title="Running in one command."
+        lead="One container with SQLite and a folder, or PostgreSQL and S3 when you outgrow them. The first visit creates your account, and the dashboard is served from the same port."
+      />
+      <dl class="grid grid-cols-3 gap-6 border-line border-t pt-8">
+        {
+          STATS.map((stat, i) => (
+            <Reveal delay={0.45 + i * 0.1} class="flex flex-col gap-1.5">
+              <dd class="order-1 text-fg text-page-title tabular">{stat.value}</dd>
+              <dt class="order-2 text-fg-meta text-meta">{stat.label}</dt>
+            </Reveal>
+          ))
+        }
+      </dl>
+    </div>
+
+    <Reveal layer y={48} scale={0.96} blur={0} duration={1.3} class="relative overflow-hidden rounded-3xl border border-line">
+      <div class="backdrop"></div>
+      <div class="absolute inset-0 bg-canvas/20"></div>
+      <div class="relative flex flex-col gap-4 p-5 sm:p-8">
+        <div class="overflow-hidden rounded-2xl border border-white/15 bg-canvas shadow-dialog">
+          <p class="border-line border-b px-5 py-3 font-mono text-fg-meta text-mono">1. Start the server</p>
+          <pre class="overflow-x-auto px-5 py-4 font-mono text-[0.8125rem] text-fg-secondary leading-relaxed"><code><span class="text-[var(--code-function)]">docker</span> run -p 8700:8700 -v kimmi:/data \
+  -e KIMMI_SECRET=<span class="text-[var(--code-string)]">$(openssl rand -hex 32)</span> \
+  ghcr.io/dimmihq/kimmi</code></pre>
+        </div>
+        <div class="overflow-hidden rounded-2xl border border-white/15 bg-canvas shadow-dialog">
+          <p class="border-line border-b px-5 py-3 font-mono text-fg-meta text-mono">2. Add one tag to your site</p>
+          <pre class="overflow-x-auto px-5 py-4 font-mono text-[0.8125rem] text-fg-secondary leading-relaxed"><code>&lt;<span class="text-[var(--code-keyword)]">script</span> <span class="text-[var(--code-function)]">src</span>=<span class="text-[var(--code-string)]">"https://kimmi.example.com/kimmi.js"</span>
+        <span class="text-[var(--code-function)]">data-key</span>=<span class="text-[var(--code-string)]">"km_pub_..."</span> <span class="text-[var(--code-function)]">defer</span>&gt;&lt;/<span class="text-[var(--code-keyword)]">script</span>&gt;</code></pre>
+        </div>
+        <p class="px-1 text-fg-secondary text-value">
+          Prefer a binary? <a href={RELEASES} rel="noopener" class="text-fg underline decoration-white/30 underline-offset-4 hover:decoration-white">Download kimmi</a> for Linux or macOS.
+        </p>
+      </div>
+    </Reveal>
+  </div>
+</section>

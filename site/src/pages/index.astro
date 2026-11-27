@@ -1,0 +1,29 @@
+---
+import Closing from '../components/Closing.astro';
+import Compare from '../components/Compare.astro';
+import Deploy from '../components/Deploy.astro';
+import Features from '../components/Features.astro';
+import Hero from '../components/Hero.astro';
+import Sites from '../components/Sites.astro';
+import Speed from '../components/Speed.astro';
+import Page from '../layouts/Page.astro';
+
+const title = 'kimmi: open-source session replay and analytics in one binary';
+const description =
+  'Self-hosted session replay and web analytics in one Go binary on SQLite or PostgreSQL. Recordings, funnels, heatmaps and errors, masked in the browser. Open source, MIT.';
+---
+
+<!--
+  The landing: the claim and the product, where it installs, five features on
+  real screenshots, how fast it is, how it compares, how to run it, and the
+  way in. Everything enters once, as it scrolls in.
+-->
+<Page title={title} description={description}>
+  <Hero />
+  <Sites />
+  <Features />
+  <Speed />
+  <Compare />
+  <Deploy />
+  <Closing />
+</Page>

@@ -16,3 +16,5 @@ playwright-report/
 *.tsbuildinfo
 .demo-*
 .stack-shop
+.astro
+.claude

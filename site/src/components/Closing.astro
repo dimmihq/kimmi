@@ -1,0 +1,28 @@
+---
+import { GITHUB } from '../site';
+import Button from './Button.astro';
+import Reveal from './Reveal.astro';
+import Words from './Words.astro';
+---
+
+<!-- The way in, at the foot of the page. -->
+<section class="py-24 sm:py-32">
+  <div class="mx-auto w-full max-w-7xl px-4 sm:px-6">
+    <Reveal y={48} layer class="relative overflow-hidden rounded-3xl border border-line">
+      <div class="backdrop"></div>
+      <div class="absolute inset-0 bg-canvas/55"></div>
+      <div class="relative flex flex-col items-center px-6 py-28 text-center sm:py-36">
+        <Words text="Your visitors, on your server." delay={0.3} class="max-w-[16ch] text-balance text-display text-fg" />
+        <Reveal delay={0.6}>
+          <p class="mt-6 max-w-lg text-pretty text-fg-secondary text-lead">
+            Open source under MIT. No price per session, no enterprise edition, no features held back.
+          </p>
+        </Reveal>
+        <Reveal delay={0.75} class="mt-10 flex flex-wrap items-center justify-center gap-3">
+          <Button href="#deploy">Get started</Button>
+          <Button href={GITHUB} variant="secondary" star>Star on GitHub</Button>
+        </Reveal>
+      </div>
+    </Reveal>
+  </div>
+</section>

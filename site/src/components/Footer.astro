@@ -1,0 +1,26 @@
+---
+import { CONTAINER, CONTRACT, DIMMI, GITHUB, RELEASES } from '../site';
+import Logo from './Logo.astro';
+
+const links = [
+  { label: 'GitHub', href: GITHUB },
+  { label: 'Releases', href: RELEASES },
+  { label: 'API and protocol', href: CONTRACT },
+  { label: 'Report a bug', href: `${GITHUB}/issues/new` },
+];
+---
+
+<footer class="border-line-subtle border-t py-12">
+  <div class:list={[CONTAINER, 'flex flex-col gap-8 md:flex-row md:items-end md:justify-between']}>
+    <div class="flex flex-col gap-3">
+      <span class="text-fg"><Logo class="h-[1.15rem]" /></span>
+      <p class="max-w-sm text-fg-meta text-value">
+        Built by the team behind <a href={DIMMI} rel="noopener" class="text-fg-tertiary hover:text-fg">dimmi</a>, the open customer support
+        platform, which records its own dashboard with it.
+      </p>
+    </div>
+    <nav class="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
+      {links.map((link) => <a href={link.href} rel="noopener" class="text-fg-muted text-value transition-colors hover:text-fg">{link.label}</a>)}
+    </nav>
+  </div>
+</footer>

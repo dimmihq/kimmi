@@ -1,0 +1,88 @@
+---
+import analytics from '../assets/shots/analytics.webp';
+import error from '../assets/shots/error.webp';
+import heatmap from '../assets/shots/heatmap.webp';
+import overview from '../assets/shots/overview.webp';
+import privacy from '../assets/shots/privacy.webp';
+import Feature from './Feature.astro';
+---
+
+<div id="features">
+  <Feature
+    index={1}
+    layout="wide"
+    eyebrow="Replay"
+    title="Watch the visit, not a report of it."
+    lead="Every session plays back as the page the visitor had in front of them, with the clicks, navigations and errors marked on the timeline. The ones worth your time are listed first."
+    shot={overview}
+    alt="The project overview: recordings worth watching, releases and top pages"
+    points={[
+      { title: 'Real DOM playback', body: 'Built on rrweb. Text stays sharp at any size, and idle stretches are skipped.' },
+      { title: 'Worth watching first', body: 'Sessions with rage clicks, dead clicks and errors rise to the top.' },
+      { title: 'Console and network', body: 'Beside the recording, each row jumping to its moment.' },
+      { title: 'Live', body: 'Watch a session while it happens. The player follows every two seconds.' },
+    ]}
+  />
+  <Feature
+    index={2}
+    layout="right"
+    eyebrow="Analytics"
+    title="Every number opens its recordings."
+    lead="Visitors, visits, page views and bounce rate, with where people came from and what they looked at. Click a number and watch the visits behind it."
+    shot={analytics}
+    alt="The analytics page: visitors, visits, page views, bounce rate, a chart of visitors over time, sources and pages"
+    points={[
+      { title: 'Sources and campaigns', body: 'Referrers, channels and UTM tags, with the goals each one brought.' },
+      { title: 'Events and goals', body: 'One call tracks an event. Outbound links, downloads and forms track themselves.' },
+      { title: 'Cookieless counting', body: 'Count visits with nothing stored in the browser and a hash thrown away every night.' },
+      { title: 'Off until you want it', body: 'A project records replays only until you turn analytics on.' },
+    ]}
+  />
+  <Feature
+    index={3}
+    layout="left"
+    eyebrow="Funnels and heatmaps"
+    title="Where they stop, and what they clicked."
+    lead="Funnels count each step and hand you the recordings of the visits that stopped there. Heatmaps draw the clicks on the page as a visitor saw it."
+    shot={heatmap}
+    alt="A click heatmap of a product page, with the most clicked elements listed beside it"
+    zoom={1.55}
+    points={[
+      { title: 'Drop-offs you can watch', body: 'Press Watch on any step to see the people who left at it.' },
+      { title: 'Clicks and scroll depth', body: 'Per page, for desktop, tablet and phone separately.' },
+      { title: 'Most clicked elements', body: 'Ranked by their share of all clicks on the page.' },
+      { title: 'Counted as visits arrive', body: 'A year of funnel numbers reads as fast as a day.' },
+    ]}
+  />
+  <Feature
+    index={4}
+    layout="right"
+    eyebrow="Errors and friction"
+    title="The error, and the session it broke."
+    lead="Uncaught errors are grouped by kind, with how many visits each one reached and a recording of it happening. Rage clicks, failing requests and web vitals sit next to them."
+    shot={error}
+    alt="An error group: visits affected, occurrences, the stack and a list of occurrences with a Watch button"
+    points={[
+      { title: 'Grouped by cause', body: 'One row per kind of error, not one per occurrence.' },
+      { title: 'Rage and dead clicks', body: 'The buttons people hammer and the ones that do nothing, per page.' },
+      { title: 'Failing and slow requests', body: 'The endpoints your visitors waited on or lost.' },
+      { title: 'Web vitals', body: 'LCP, INP, CLS, FCP and TTFB per page, equal to what Google measures.' },
+    ]}
+  />
+  <Feature
+    index={5}
+    layout="left"
+    eyebrow="Privacy"
+    title="Masked before it leaves the browser."
+    lead="Masking and scrubbing happen on the visitor's device. What is masked never reaches your server, so nobody can recover it there."
+    shot={privacy}
+    alt="A project's privacy settings: mask text, mask inputs, block media and rules by selector"
+    zoom={1.5}
+    points={[
+      { title: 'Inputs masked by default', body: 'Password fields always. Text everywhere, or per element.' },
+      { title: 'Secrets scrubbed', body: 'Tokens, passwords, card numbers, emails and phone numbers in console and network data.' },
+      { title: 'No IP addresses kept', body: 'Countries come from the time zone. Consent and Do Not Track are settings.' },
+      { title: 'Your server only', body: 'Nothing is sent to us or to anyone else.' },
+    ]}
+  />
+</div>
