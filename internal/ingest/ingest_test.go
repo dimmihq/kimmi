@@ -21,6 +21,11 @@ func TestAllows(t *testing.T) {
 			t.Errorf("Allows(%q) = %v, want %v", origin, !want, want)
 		}
 	}
+	// A native app sends no Origin header; a page on another site still does, and is refused.
+	app := &Project{App: true, Origins: p.Origins}
+	if !app.Allows("") || app.Allows("https://evil.dev") || !app.Allows("https://shop.acme.dev") {
+		t.Error("an app's project lets in requests without an origin, and only those besides its own origins")
+	}
 }
 
 func TestMeter(t *testing.T) {

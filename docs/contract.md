@@ -253,6 +253,28 @@ Standard rrweb 2.x events, plus rrweb custom events (`type: 5`) with these tags:
 | `identify` | `{ id, email, name }` |
 | `track` | `{ name, props }` from `kimmi.track`, so the player can show it |
 
+### Recordings of a native app (`@dimmi/kimmi-react-native`)
+
+An app has no DOM, so its recording is a run of screenshots. It travels in the same batch format, to the same endpoints, and is stored, sealed and expired like any other recording; the server still never decompresses it. Everything here is additive: a page's recording is unchanged.
+
+- The project's platform is `react-native`. A native app sends no `Origin` header, so for such a project a request without one is let in; a request with an `Origin` is still held to the project's origins.
+- The app names itself in `User-Agent`: `kimmi-react-native/{sdk} ({iPhone|iPad}; iOS {version}; {model}) {app}/{version}` or `kimmi-react-native/{sdk} (Android {version}; {Mobile|Tablet}; {model}) {app}/{version}`. A recording's device and system come from it; its browser reads `App`.
+- Batch metadata gains one optional field, `platform`: `"ios"` or `"android"` (missing or `"web"` for a page). `url` is `app://{bundle id}{path}` and `path`, `paths` and `counts.pageviews` speak of screens: a screen's path is the route's path (Expo Router) or `/{route name}` (React Navigation). `viewport` is the window in points. `counts.clicks` counts taps.
+- The events are rrweb-shaped, so one array holds them: a Meta event (type 4, `{ href, width, height }`) first, then custom events (type 5, `{ tag, payload }`):
+
+| Tag | Payload | |
+|---|---|---|
+| `frame` | `{ w, h, format: "jpeg" \| "webp", data: base64 }` | The screen, at most one a second and only when it changed. `w` and `h` are points; the image may be smaller (`scale`). Masked on the device before it is encoded |
+| `touch` | `{ x, y, phase: "start" \| "move" \| "end" }` | In points. Moves are sampled |
+| `screen` | `{ name, path }` | A navigation, as `navigate` is for a page |
+| `app-state` | `{ state: "active" \| "background" \| "inactive" }` | The app went to the background or came back |
+| `console`, `network`, `error`, `identify`, `track` | as for a page | Scrubbed by the same rules |
+
+- Masking happens on the device, in native code, by painting over the view before the frame is encoded: text inputs when `privacy.maskAllInputs` (password fields always), text when `privacy.maskAllText`, images when `privacy.blockMedia`, web views and video always, and any view inside `<Mask>` (`nativeID="kimmi-mask"`); `<Unmask>` (`nativeID="kimmi-unmask"`) shows text and images inside it again, never an input. A frame is dropped, not sent, when masking fails, when a screen transition is under way, or when the views to mask moved while the frame was taken.
+- The dashboard's player turns frames into what rrweb plays: the first `frame` becomes a full snapshot of a document holding one image, each later one a change of that image's source, and a `touch` a touch on it. A public link passes `frame`, `touch` and `screen`, each cut to the fields above.
+- Offline, batches wait on the device (at most 20 MB, oldest dropped first) and are sent in `seq` order when the server answers again.
+- Analytics hits are the same as a page's, with a screen as the page: `p` is the screen's path and `url` is `app://{bundle id}{path}`.
+
 ### SDK surface (`@dimmi/kimmi-browser`)
 
 ```ts
@@ -353,7 +375,7 @@ Step = { kind: "page"|"event", value: string }   // a path, or a prefix ending i
 Goal = Step & { id, name }                        // send id "" for a new one
 Funnel = { id, name, steps: Step[] /* 2 to 6 */ }
 ProjectMember = { userId, name, email, role, lastActiveAt }
-platform = "react" | "next" | "vue" | "astro" | "svelte" | "script"
+platform = "react" | "next" | "vue" | "astro" | "svelte" | "script" | "react-native"
 ```
 
 ### Recordings

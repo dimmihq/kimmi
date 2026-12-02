@@ -34,6 +34,9 @@ type Meta struct {
 	Release     string    `json:"release"`
 	Counts      Counts    `json:"counts"`
 	Paths       []string  `json:"paths"`
+	// Platform is "ios" or "android" for a recording of a native app, whose
+	// events are frames (see docs/contract.md); empty or "web" for a page.
+	Platform string `json:"platform,omitempty"`
 }
 
 // Identity is what kimmi.identify() attached to the session.
@@ -100,6 +103,8 @@ func (m *Meta) validate() error {
 		return errors.New("seq must not be negative")
 	case m.StartedAt <= 0 || m.FirstTs <= 0 || m.LastTs < m.FirstTs:
 		return errors.New("startedAt, firstTs and lastTs must be set and ordered")
+	case m.Platform != "" && m.Platform != "web" && m.Platform != "ios" && m.Platform != "android":
+		return errors.New("platform must be web, ios or android")
 	}
 	if m.Path == "" {
 		m.Path = "/"

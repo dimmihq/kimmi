@@ -7,6 +7,11 @@ func TestParse(t *testing.T) {
 		ua   string
 		want Agent
 	}{
+		// What the React Native SDK sends for an app.
+		{"kimmi-react-native/0.1.0 (iPhone; iOS 18.5; iPhone15,2) Fernhill/1.4.0", Agent{Mobile, "App", "iOS"}},
+		{"kimmi-react-native/0.1.0 (iPad; iOS 18.5; iPad14,1) Fernhill/1.4.0", Agent{Tablet, "App", "iOS"}},
+		{"kimmi-react-native/0.1.0 (Android 15; Mobile; Pixel 8) Fernhill/1.4.0", Agent{Mobile, "App", "Android"}},
+		{"kimmi-react-native/0.1.0 (Android 15; Tablet; Pixel Tablet) Fernhill/1.4.0", Agent{Tablet, "App", "Android"}},
 		{"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
 			Agent{Desktop, "Chrome", "macOS"}},
 		{"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.70",
