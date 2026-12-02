@@ -279,7 +279,11 @@ An app has no DOM, so its recording is a run of screenshots. It travels in the s
 
 ```ts
 kimmi.init({ key: 'km_pub_...', host: 'http://localhost:8700', release?: string,
-             scrub?: (text: string) => string /* runs on console, network, error and URL text before sending */ })
+             scrub?: (text: string) => string /* runs on console, network, error and URL text before sending */,
+             linkRequests?: boolean | { origins: string[] } /* off by default. On: fetch and XHR requests to the page's own origin and
+               the listed origins carry x-kimmi-session (getSessionId), x-kimmi-visit (getVisitId) and x-kimmi-anonymous
+               (getAnonymousId), each left out while it is null. No other origin gets them. Script tag: data-link-requests,
+               alone or holding the origins. */ })
 kimmi.identify(id: string, traits?: { email?: string; name?: string; [k: string]: unknown })
 kimmi.optIn(); kimmi.optOut(); kimmi.stop(); kimmi.getSessionId(): string | null
 kimmi.getVisitId(): string | null       // the visit under way (the recording's id while one runs): what a backend passes as visitId
@@ -459,6 +463,26 @@ ServerEvent = { name, userId?, anonymousId?, visitId?, props?: object /* at most
 ```
 
 Each event says who did it: `userId` is the id the site gives `kimmi.identify`, `anonymousId` and `visitId` come from `kimmi.getAnonymousId()` and `kimmi.getVisitId()`. It becomes a `track` event like the browser's: without `value`, a `value` or `revenue` number in `props` is summed. With a `visitId` it joins that visit; otherwise the visit that person had data in during the last 30 minutes, so a funnel can end on a backend event. With no visit to join it is kept in a visit of its own with `device: "Server"`, which is nobody's visit to the site: it is left out of visits, visitors, bounces and every traffic breakdown, and only its events are counted.
+
+### Node SDK (`@dimmi/kimmi-node`)
+
+The backend's side of the three routes above and below (`/events`, `/flags/evaluate`, `/sourcemaps`). It records nothing and has no `identify`: the server has no route that takes an identity from a token.
+
+```ts
+const kimmi = new Kimmi({ host, token /* write */, project /* id */, flushAt?: 20, flushInterval?: 2000, timeout?: 10000, onError? })
+kimmi.fromRequest(req): { sessionId, visitId, anonymousId, sessionUrl }   // from the x-kimmi-* headers of `linkRequests`; null where a header is
+                                                                           // missing or is not an id ([A-Za-z0-9_-], at most 64, anonymous 128).
+                                                                           // req: a Node request, a Fetch Request, Headers, or an object of headers.
+                                                                           // visitId falls back to sessionId; sessionUrl is `{host}/r/{sessionId}`
+kimmi.track({ ...context, name, userId?, props?, value?, timestamp?, path? })   // a ServerEvent; sessionId and sessionUrl are accepted and not sent
+kimmi.forRequest(req, { userId? }): context & { track(name, props?), captureError(error, props?) }
+kimmi.express(): middleware setting req.kimmi = forRequest(req);   kimmi.fastify: plugin setting request.kimmi
+withKimmi(kimmi, handler): handler                                  // Fetch-style: the bound context is the handler's last parameter; a thrown error is captured and rethrown
+kimmi.captureError(error, context?)   // a `track` event named `server_error`, props { message (500 chars), name, stack (first 6 lines, 200 chars each), ...context.props }
+kimmi.flush(); kimmi.shutdown(); kimmi.flags({ id, traits }); kimmi.flag(key, who); kimmi.uploadSourceMap({ name, release?, map })
+```
+
+`track` never throws. An event with nobody to name (no `userId`, `anonymousId` or `visitId`), or one the server would refuse (a name over 200 characters, props over 4 KB, an id too long), is left out and reported to `onError`, since one refused event fails its whole batch. A batch that fails is reported and not sent again.
 
 ### Exports
 

@@ -1,0 +1,13 @@
+{
+  "name": "@kimmi/example-node-express",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@dimmi/kimmi-node": "workspace:*",
+    "express": "^5.1.0"
+  }
+}

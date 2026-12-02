@@ -12,6 +12,9 @@ export const HOOK_PORT = 5295;
 export const KEY = `km_pub_${'e2e0'.repeat(4)}`;
 export const NEXT_PORT = 5296;
 export const NEXT_KEY = `km_pub_${'e2e1'.repeat(4)}`;
+// The Express example. Its project is made through the API by node-example.mjs, which needs its id and a token.
+export const NODE_PORT = 5297;
+export const NODE_PROJECT = 'Stack test backend';
 
 export default defineConfig({
   testDir: '.',
@@ -42,6 +45,13 @@ export default defineConfig({
       env: { NEXT_PUBLIC_KIMMI_KEY: NEXT_KEY, NEXT_PUBLIC_KIMMI_HOST: KIMMI, NEXT_TELEMETRY_DISABLED: '1' },
       reuseExistingServer: false,
       timeout: 180_000,
+    },
+    {
+      command: `node node-example.mjs ${NODE_PORT} "${NODE_PROJECT}"`,
+      cwd: '.',
+      url: `http://localhost:${NODE_PORT}`,
+      reuseExistingServer: false,
+      timeout: 60_000,
     },
   ],
 });
