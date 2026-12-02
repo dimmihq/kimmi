@@ -1,13 +1,13 @@
-# @kimmi/node
+# @dimmi/kimmi-node
 
 What a backend says to [kimmi](https://github.com/dimmihq/kimmi): events the browser never sees, feature flags, and source map uploads. No dependencies; Node 18 or later.
 
 ```bash
-npm install @kimmi/node
+npm install @dimmi/kimmi-node
 ```
 
 ```js
-import { Kimmi } from '@kimmi/node';
+import { Kimmi } from '@dimmi/kimmi-node';
 
 const kimmi = new Kimmi({
   host: 'https://kimmi.example.com',
@@ -49,7 +49,7 @@ After a build, upload its maps so error stacks read as the code you wrote:
 
 ```bash
 KIMMI_HOST=https://kimmi.example.com KIMMI_TOKEN=km_sec_... KIMMI_PROJECT=<project id> \
-  npx -p @kimmi/node kimmi-sourcemaps upload ./dist --release v1.4.0
+  npx -p @dimmi/kimmi-node kimmi-sourcemaps upload ./dist --release v1.4.0
 ```
 
 Pass the same release to `kimmi.init({ release })`. A map is matched to a stack frame by the end of the file's path; `--prefix assets/` puts a folder in front when your build output and your URLs differ. Or from code:

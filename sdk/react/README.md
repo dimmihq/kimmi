@@ -1,9 +1,9 @@
-# @kimmi/react
+# @dimmi/kimmi-react
 
-React bindings for [kimmi](https://github.com/dimmihq/kimmi), self-hosted session replay and analytics: one provider and a few hooks over [`@kimmi/browser`](../browser). React 18 or later.
+React bindings for [kimmi](https://github.com/dimmihq/kimmi), self-hosted session replay and analytics: one provider and a few hooks over [`@dimmi/kimmi-browser`](../browser). React 18 or later.
 
 ```bash
-npm install @kimmi/react
+npm install @dimmi/kimmi-react
 ```
 
 ## Start
@@ -11,7 +11,7 @@ npm install @kimmi/react
 Render the provider once, near the root:
 
 ```tsx
-import { KimmiProvider } from '@kimmi/react';
+import { KimmiProvider } from '@dimmi/kimmi-react';
 
 root.render(
   <KimmiProvider options={{ key: 'km_pub_...', host: 'https://kimmi.example.com' }}>
@@ -30,7 +30,7 @@ The package is a client module, so a server layout can use it as it is:
 
 ```tsx
 // app/layout.tsx
-import { KimmiProvider } from '@kimmi/react';
+import { KimmiProvider } from '@dimmi/kimmi-react';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -89,7 +89,7 @@ Every call is safe on the server and before kimmi has started: there it does not
 
 ## Privacy
 
-Masking, consent and what is captured are settings of the project, read from your kimmi server. In markup, `data-private` or the `kimmi-mask` class masks an element's text and `kimmi-block` leaves it out. See [`@kimmi/browser`](../browser/README.md).
+Masking, consent and what is captured are settings of the project, read from your kimmi server. In markup, `data-private` or the `kimmi-mask` class masks an element's text and `kimmi-block` leaves it out. See [`@dimmi/kimmi-browser`](../browser/README.md).
 
 ## License
 

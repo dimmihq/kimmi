@@ -10,7 +10,7 @@ importers:
 
   examples/nextjs:
     dependencies:
-      '@kimmi/react':
+      '@dimmi/kimmi-react':
         specifier: workspace:*
         version: link:../../sdk/react
       next:
@@ -38,7 +38,7 @@ importers:
 
   examples/react-spa:
     dependencies:
-      '@kimmi/react':
+      '@dimmi/kimmi-react':
         specifier: workspace:*
         version: link:../../sdk/react
       react:
@@ -108,7 +108,7 @@ importers:
 
   sdk/react:
     dependencies:
-      '@kimmi/browser':
+      '@dimmi/kimmi-browser':
         specifier: workspace:^
         version: link:../browser
     devDependencies:

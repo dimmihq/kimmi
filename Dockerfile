@@ -6,10 +6,10 @@ RUN corepack enable
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY web/package.json web/
 COPY sdk/browser/package.json sdk/browser/
-RUN pnpm install --frozen-lockfile --filter @kimmi/web... --filter @kimmi/browser...
+RUN pnpm install --frozen-lockfile --filter @kimmi/web... --filter @dimmi/kimmi-browser...
 COPY web web
 COPY sdk/browser sdk/browser
-RUN pnpm --filter @kimmi/browser build && pnpm --filter @kimmi/web build
+RUN pnpm --filter @dimmi/kimmi-browser build && pnpm --filter @kimmi/web build
 
 # Server, cross-compiled for the target architecture.
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS server

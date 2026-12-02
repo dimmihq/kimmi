@@ -7,6 +7,12 @@
 #   ghcr.io/dimmihq/kimmi:<version> and :latest   amd64 and arm64
 #   a GitHub Release with the kimmi binary for Linux and macOS on amd64 and
 #   arm64 (dashboard and SDK embedded), kimmi.js and checksums
+#   the npm packages listed in sdk/packages.txt (@dimmi/kimmi-browser,
+#   -react, -node), each at the version in its own package.json; one whose
+#   version is already on npm is left alone
+#
+# Repository secret: NPM_TOKEN, an npm token that may publish to @dimmi.
+# Without it the npm job fails and nothing else is affected.
 #
 # A version with a suffix, such as v0.2.0-rc.1, is a prerelease: it never
 # moves :latest.
@@ -52,7 +58,7 @@ jobs:
       - name: Build the dashboard and the SDK
         run: |
           pnpm install --frozen-lockfile
-          pnpm --filter @kimmi/browser build
+          pnpm --filter @dimmi/kimmi-browser build
           pnpm --filter @kimmi/web build
           rm -rf internal/webui/dist && mkdir -p internal/webui/dist
           cp -R web/dist/. internal/webui/dist/
@@ -105,3 +111,42 @@ jobs:
           flags=(--title "$VERSION" --generate-notes)
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
           gh release create "$VERSION" out/* "${flags[@]}"
+
+  # The npm packages, after the release itself has gone out. Each is published at its own version,
+  # so a server release that changes no SDK publishes nothing.
+  npm:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ github.ref_name }}
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: Build, test and publish
+        run: |
+          [ -n "$NODE_AUTH_TOKEN" ] || { echo "NPM_TOKEN is not set"; exit 1; }
+          # A prerelease of the server never moves the packages' `latest`.
+          if [[ "$VERSION" == *-* ]]; then tag=next; else tag=latest; fi
+          grep -v '^#' sdk/packages.txt | while read -r dir; do
+            [ -n "$dir" ] || continue
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            pnpm --filter "$name" --if-present run build
+            pnpm --filter "$name" --if-present run test
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+              continue
+            fi
+            (cd "$dir" && pnpm publish --access public --tag "$tag" --no-git-checks --provenance)
+          done

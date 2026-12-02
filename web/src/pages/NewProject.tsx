@@ -16,7 +16,7 @@ import {
   toast,
 } from '@/ui';
 
-const INSTALL_COMMAND = 'npm install @kimmi/browser';
+const INSTALL_COMMAND = 'npm install @dimmi/kimmi-browser';
 
 const PLATFORM_OPTIONS = (Object.keys(PLATFORM_LABEL) as Platform[]).map((value) => ({
   value,
@@ -41,12 +41,12 @@ function snippet(platform: Platform, key: string, host: string) {
   const indent = (code: string, by: string) => code.replace(/\n/g, `\n${by}`);
   switch (platform) {
     case 'next':
-      return `'use client';\n\nimport { kimmi } from '@kimmi/browser';\nimport { useEffect } from 'react';\n\n// Render <Kimmi /> once in app/layout.tsx.\nexport function Kimmi() {\n  useEffect(() => {\n    ${indent(init, '    ')}\n  }, []);\n  return null;\n}`;
+      return `'use client';\n\nimport { kimmi } from '@dimmi/kimmi-browser';\nimport { useEffect } from 'react';\n\n// Render <Kimmi /> once in app/layout.tsx.\nexport function Kimmi() {\n  useEffect(() => {\n    ${indent(init, '    ')}\n  }, []);\n  return null;\n}`;
     case 'astro':
     case 'svelte':
-      return `<script>\n  import { kimmi } from '@kimmi/browser';\n\n  ${indent(init, '  ')}\n</script>`;
+      return `<script>\n  import { kimmi } from '@dimmi/kimmi-browser';\n\n  ${indent(init, '  ')}\n</script>`;
     default:
-      return `import { kimmi } from '@kimmi/browser';\n\n${init}`;
+      return `import { kimmi } from '@dimmi/kimmi-browser';\n\n${init}`;
   }
 }
 

@@ -1,4 +1,4 @@
-import { KimmiProvider, type InitOptions } from '@kimmi/react';
+import { KimmiProvider, type InitOptions } from '@dimmi/kimmi-react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';

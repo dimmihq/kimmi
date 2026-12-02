@@ -49,12 +49,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @kimmi/browser typecheck
-      - run: pnpm --filter @kimmi/browser test
-      - run: pnpm --filter @kimmi/browser build
-      - run: pnpm --filter @kimmi/react typecheck
-      - run: pnpm --filter @kimmi/react test
-      - run: pnpm --filter @kimmi/react build
+      - run: pnpm --filter @dimmi/kimmi-browser typecheck
+      - run: pnpm --filter @dimmi/kimmi-browser test
+      - run: pnpm --filter @dimmi/kimmi-browser build
+      - run: pnpm --filter @dimmi/kimmi-react typecheck
+      - run: pnpm --filter @dimmi/kimmi-react test
+      - run: pnpm --filter @dimmi/kimmi-react build
       - run: pnpm --filter @kimmi/web test
       - run: pnpm --filter @kimmi/web build
       - run: pnpm --filter @kimmi/site build

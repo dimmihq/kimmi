@@ -1,7 +1,7 @@
 import { expect, request, test, type APIRequestContext } from '@playwright/test';
 import { KEY, KIMMI, NEXT_KEY, NEXT_PORT, SHOP_PORT } from './playwright.config';
 
-// @kimmi/react in the two examples against a running kimmi: the provider starts one recording under
+// @dimmi/kimmi-react in the two examples against a running kimmi: the provider starts one recording under
 // Strict Mode and the App Router, the hooks follow the session, and the link they hand out opens the
 // recording in the dashboard.
 

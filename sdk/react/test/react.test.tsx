@@ -38,7 +38,7 @@ const sdk = vi.hoisted(() => {
     },
   };
 });
-vi.mock('@kimmi/browser', () => ({ default: sdk.api }));
+vi.mock('@dimmi/kimmi-browser', () => ({ default: sdk.api }));
 
 import { KimmiProvider, useIdentify, useKimmi, useSessionId, useSessionUrl } from '../src/index';
 

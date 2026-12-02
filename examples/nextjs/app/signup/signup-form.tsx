@@ -1,6 +1,6 @@
 'use client';
 
-import { useKimmi } from '@kimmi/react';
+import { useKimmi } from '@dimmi/kimmi-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 

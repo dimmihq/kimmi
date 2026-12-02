@@ -21,7 +21,7 @@ import { failed, SectionError, Skeleton } from '../settings/parts';
 
 export type Framework = Platform;
 
-export const INSTALL_COMMAND = 'npm install @kimmi/browser';
+export const INSTALL_COMMAND = 'npm install @dimmi/kimmi-browser';
 
 export const FRAMEWORK_LABEL: Record<Framework, string> = PLATFORM_LABEL;
 
@@ -35,7 +35,7 @@ export const FRAMEWORK_OPTIONS: { value: Framework; label: string }[] = (
  */
 export function installSnippet(framework: Framework, key: string, host = window.location.origin) {
   const init = `kimmi.init({\n  key: '${key}',\n  host: '${host}',\n});`;
-  const sdk = `import kimmi from '@kimmi/browser';`;
+  const sdk = `import kimmi from '@dimmi/kimmi-browser';`;
 
   switch (framework) {
     case 'script':

@@ -104,7 +104,7 @@ if (kimmi.flag('new-checkout')) showNewCheckout();
 ```
 
 ```js
-import { Kimmi } from '@kimmi/node';
+import { Kimmi } from '@dimmi/kimmi-node';
 
 const kimmi = new Kimmi({ host: 'https://kimmi.example.com', token: 'km_sec_...', project: '<project id>' });
 kimmi.track({ userId: 'user-42', name: 'subscription_paid', props: { plan: 'pro' }, value: 49 });
@@ -113,10 +113,10 @@ kimmi.track({ userId: 'user-42', name: 'subscription_paid', props: { plan: 'pro'
 Upload a build's source maps so error stacks read as your code:
 
 ```bash
-npx -p @kimmi/node kimmi-sourcemaps upload ./dist --release v1.4.0
+npx -p @dimmi/kimmi-node kimmi-sourcemaps upload ./dist --release v1.4.0
 ```
 
-Analytics is off until you turn it on in the project's settings. The recorder is also a typed package, `@kimmi/browser`, in [`sdk/browser`](sdk/browser); the server package is [`sdk/node`](sdk/node); React and Next.js examples are in [`examples`](examples).
+Analytics is off until you turn it on in the project's settings. The recorder is also a typed package, `@dimmi/kimmi-browser`, in [`sdk/browser`](sdk/browser); the server package is [`sdk/node`](sdk/node); React and Next.js examples are in [`examples`](examples).
 
 ## Configure
 

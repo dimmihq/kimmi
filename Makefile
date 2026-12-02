@@ -25,7 +25,7 @@ deps: ## Postgres and SeaweedFS only, for local development
 	docker compose up -d postgres seaweedfs
 
 sdk:
-	pnpm --filter @kimmi/browser build
+	pnpm --filter @dimmi/kimmi-browser build
 
 web: sdk
 	pnpm --filter @kimmi/web build
@@ -47,7 +47,7 @@ dev-web: ## Dashboard with hot reload on :5210, proxying to the server
 
 test:
 	go test ./...
-	pnpm --filter @kimmi/browser test
+	pnpm --filter @dimmi/kimmi-browser test
 	pnpm --filter @kimmi/web test
 
 loadtest: server ## make loadtest KEY=km_pub_... [SESSIONS=2000 CONCURRENCY=200]
