@@ -1,3 +1,4 @@
+import { useSessionId, useSessionUrl } from '@kimmi/react';
 import { useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router';
 import { useCart } from './cart';
@@ -13,6 +14,8 @@ import { ThanksPage } from './pages/ThanksPage';
 export function App() {
   const { count } = useCart();
   const [user, setUser] = useState<string | null>(null);
+  const sessionId = useSessionId();
+  const sessionUrl = useSessionUrl();
 
   return (
     <div className="shell">
@@ -45,6 +48,16 @@ export function App() {
       </main>
       <footer className="footer">
         <span>Free delivery over £75 · Returns within 30 days</span>
+        {/* What a support form would attach: the recording of this visit. */}
+        {sessionUrl ? (
+          <a href={sessionUrl} className="muted" data-testid="session-link" data-session={sessionId ?? ''}>
+            This visit is recorded
+          </a>
+        ) : (
+          <span className="muted" data-testid="session-off">
+            Not recording
+          </span>
+        )}
         <button
           type="button"
           className="link-button"

@@ -1,11 +1,12 @@
 'use client';
 
-import kimmi from '@kimmi/browser';
+import { useKimmi } from '@kimmi/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 export function SignupForm() {
   const router = useRouter();
+  const kimmi = useKimmi();
   const plan = useSearchParams().get('plan') ?? 'solo';
   const [done, setDone] = useState(false);
 

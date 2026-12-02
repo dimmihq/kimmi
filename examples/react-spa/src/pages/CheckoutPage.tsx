@@ -1,4 +1,4 @@
-import kimmi from '@kimmi/browser';
+import { useKimmi } from '@kimmi/react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useCart } from '../cart';
@@ -7,6 +7,7 @@ import { formatPrice } from '../products';
 export function CheckoutPage() {
   const { total, count, clear } = useCart();
   const navigate = useNavigate();
+  const kimmi = useKimmi();
   const [error, setError] = useState<string | null>(null);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {

@@ -1,9 +1,10 @@
-import kimmi from '@kimmi/browser';
+import { useKimmi } from '@kimmi/react';
 import { type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 
 export function LoginPage({ onLogin }: { onLogin: (name: string) => void }) {
   const navigate = useNavigate();
+  const kimmi = useKimmi();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
