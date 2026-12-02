@@ -20,7 +20,7 @@ root.render(
 );
 ```
 
-`options` takes what `kimmi.init` takes, under the same names: `key`, `host`, `release`, `scrub`. It is an object because React keeps `key` for itself.
+`options` takes what `kimmi.init` takes, under the same names: `key`, `host`, `release`, `scrub`, `linkRequests`. It is an object because React keeps `key` for itself.
 
 The provider renders its children and nothing else. kimmi starts once per page, however often the provider renders: Strict Mode, a re-render and a second provider are all safe. It never starts on the server, and it does not stop when the provider unmounts.
 

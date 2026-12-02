@@ -8,7 +8,7 @@ export interface KimmiUser {
 }
 
 export interface KimmiProviderProps {
-  /** What `kimmi.init` takes, under the same names: `key`, `host`, `release`, `scrub`. */
+  /** What `kimmi.init` takes, under the same names: `key`, `host`, `release`, `scrub`, `linkRequests`. */
   options: InitOptions;
   /** The signed-in user. Identified once known and again when it changes; leave out for anonymous visitors. */
   user?: KimmiUser | null;
@@ -27,13 +27,14 @@ export interface KimmiProviderProps {
  * than once: kimmi starts one time per page.
  */
 export function KimmiProvider({ options, user, disabled = false, children }: KimmiProviderProps) {
-  const { key, host, release, scrub } = options;
+  const { key, host } = options;
   // Started while rendering, not in an effect: children's effects run before their parent's, so a
   // request a child makes as it mounts would be missed. A second call does nothing, which makes this
-  // safe to repeat (Strict Mode, a re-render, a second provider). `scrub` is read at the first start.
+  // safe to repeat (Strict Mode, a re-render, a second provider). Every option goes through as it is,
+  // and all of them (`scrub` too) are read at the first start.
   // Nothing is stopped on unmount: the recording belongs to the page, not to this component.
   if (typeof window !== 'undefined' && !disabled && key && host) {
-    kimmi.init({ key, host, ...(release ? { release } : {}), ...(scrub ? { scrub } : {}) });
+    kimmi.init(options);
   }
 
   const id = user?.id;

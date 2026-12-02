@@ -10,6 +10,12 @@ export interface InitOptions {
    * console output, network URLs and bodies, errors, navigations, click text and analytics hits. It must not throw.
    */
   scrub?: (text: string) => string;
+  /**
+   * Tell your backend which session a request belongs to. When on, fetch and XHR requests to the page's
+   * own origin (and to `origins`, when listed) carry `x-kimmi-session`, `x-kimmi-visit` and
+   * `x-kimmi-anonymous`. No other origin ever gets them. Off by default.
+   */
+  linkRequests?: boolean | { origins: string[] };
 }
 
 export interface Traits {
