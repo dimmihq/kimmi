@@ -1,4 +1,4 @@
-import kimmi from '@kimmi/browser';
+import { useKimmi } from '@kimmi/react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -16,6 +16,7 @@ const blankForm = { email: '', tel: '', number: '', search: '', text: '', textar
 
 export function PrivacyLabPage() {
   const navigate = useNavigate();
+  const kimmi = useKimmi();
   const [note, setNote] = useState('Masked note: Ada prefers deliveries after six');
   const [extraNote, setExtraNote] = useState<string | null>(null);
   const [visibleLater, setVisibleLater] = useState(false);
@@ -65,6 +66,12 @@ export function PrivacyLabPage() {
         </button>
         <button type="button" className="button ghost" data-testid="opt-out" onClick={() => kimmi.optOut()}>
           Do not record me
+        </button>
+        <button type="button" className="button ghost" data-testid="pause" onClick={() => kimmi.stop()}>
+          Pause recording
+        </button>
+        <button type="button" className="button ghost" data-testid="resume" onClick={() => kimmi.start()}>
+          Resume
         </button>
       </div>
 

@@ -1,10 +1,11 @@
-import kimmi from '@kimmi/browser';
+import { useKimmi } from '@kimmi/react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCart } from '../cart';
 import { formatPrice, useProducts } from '../products';
 
 export function ProductPage() {
+  const kimmi = useKimmi();
   const { id } = useParams();
   const products = useProducts();
   const { add } = useCart();
