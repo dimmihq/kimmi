@@ -25,8 +25,8 @@ android {
   compileSdkVersion safeExt("compileSdkVersion", 35)
 
   defaultConfig {
-    // PixelCopy of a window, which takes the frames, came with Android 8.
-    minSdkVersion safeExt("minSdkVersion", 26)
+    // Frames need Android 8 (API 26); on anything older the module loads and records none.
+    minSdkVersion safeExt("minSdkVersion", 24)
     targetSdkVersion safeExt("targetSdkVersion", 35)
   }
 

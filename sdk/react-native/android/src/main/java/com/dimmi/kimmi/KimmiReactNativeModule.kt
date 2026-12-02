@@ -100,6 +100,11 @@ class KimmiReactNativeModule(private val context: ReactApplicationContext) : Rea
     val quality = min(1.0, max(0.1, if (options.hasKey("quality")) options.getDouble("quality") else 0.3))
     val force = options.flag("force", false)
 
+    // The picture is taken with PixelCopy of a window, which Android has from 8 (API 26). Below it, no frames.
+    if (Build.VERSION.SDK_INT < 26) {
+      promise.resolve(null)
+      return
+    }
     main.post {
       try {
         val activity: Activity? = context.currentActivity

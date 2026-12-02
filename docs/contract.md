@@ -264,7 +264,7 @@ An app has no DOM, so its recording is a run of screenshots. It travels in the s
 
 | Tag | Payload | |
 |---|---|---|
-| `frame` | `{ w, h, format: "jpeg" \| "webp", data: base64 }` | The screen, at most one a second and only when it changed. `w` and `h` are points; the image may be smaller (`scale`). Masked on the device before it is encoded |
+| `frame` | `{ w, h, format: "jpeg" \| "webp", data: base64 }` | The screen, at most one a second and only when it changed. iOS sends JPEG, Android WebP. `w` and `h` are points; the image may be smaller (`scale`). Masked on the device before it is encoded |
 | `touch` | `{ x, y, phase: "start" \| "move" \| "end" }` | In points. Moves are sampled |
 | `screen` | `{ name, path }` | A navigation, as `navigate` is for a page |
 | `app-state` | `{ state: "active" \| "background" \| "inactive" }` | The app went to the background or came back |

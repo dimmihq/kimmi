@@ -6,7 +6,7 @@ Session replay for React Native apps with [kimmi](https://github.com/dimmihq/kim
 npm install @dimmi/kimmi-react-native
 ```
 
-It has native code. With Expo it needs a development build (`npx expo prebuild`, `npx expo run:ios`, or an EAS build): Expo Go cannot load it, and there the SDK records nothing and says so once in the console. No config plugin is needed. Without Expo, `pod install` picks it up on iOS and Gradle on Android. iOS 13.4 and Android 8 (API 26) or later.
+It has native code. With Expo it needs a development build (`npx expo prebuild`, `npx expo run:ios`, or an EAS build): Expo Go cannot load it, and there the SDK records nothing and says so once in the console. No config plugin is needed. Without Expo, `pod install` picks it up on iOS and Gradle on Android. iOS 13.4 or later. On Android frames need Android 8 (API 26); on anything older the SDK loads and records none.
 
 Create a project with the platform `react-native` in your kimmi and use its public key.
 
@@ -101,14 +101,15 @@ Consent (`requireConsent`), sampling and session length are settings of the proj
 - Nothing while the app is in the background.
 - Offline, batches wait on the device (at most 20 MB, oldest dropped first) and are sent in order when the server answers again.
 
-Screenshots are heavier than a page's DOM. Measured on the example app (an iPhone 17 simulator, 402 by 874 points, `scale` 1, `quality` 0.3), walking the shop with a new screen about every three seconds:
+Screenshots are heavier than a page's DOM. Measured on the example app at `scale` 1 and `quality` 0.3, walking the shop with a new screen about every three seconds:
 
-| | |
-|---|---|
-| Stored on the server | about 170 KB a minute |
-| Frames | 19 a minute, 18 KB each as JPEG |
+| | iOS | Android |
+|---|---|---|
+| Device | iPhone 17 simulator, 402 by 874 points | Pixel 8 emulator, 411 by 914 dp |
+| Stored on the server | about 170 KB a minute | about 136 KB a minute |
+| Frames | 19 a minute, 18 KB each as JPEG | 25 a minute, 7 KB each as WebP |
 
-A screen that changes every second would send 60 frames a minute: about 0.5 MB a minute by the same ratio, which is an estimate, not a measurement. A screen nobody touches sends nothing. Set the project's retention with that in mind, and lower `scale` first if it is too much.
+A screen that changes every second would send 60 frames a minute: about 0.5 MB a minute on iOS and 0.3 MB on Android by the same ratios, which is an estimate, not a measurement. A screen nobody touches sends nothing. Set the project's retention with that in mind, and lower `scale` first if it is too much.
 
 ## Not recorded
 
