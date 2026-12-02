@@ -29,6 +29,7 @@ import { canManage, useProjectSettings } from '@/api/settings';
 import type { Project, RecordingDetail } from '@/api/types';
 import { ago, bytes, clock, day, duration, flag } from '@/lib/format';
 import { type ActivityEntry, derive, urlAt } from '@/replay/derive';
+import { forPlayer } from '@/replay/mobile';
 import {
   KIND,
   ReplayAddress,
@@ -465,7 +466,9 @@ function PlayerView({ project, entry }: { project: Project; entry: RecordingDeta
   const who = entry.visitor;
   const base = `/projects/${project.id}`;
   const stream = useRecordingEvents(project.id, entry.id);
-  const events = stream.data?.events;
+  const received = stream.data?.events;
+  // A native app's frames become what the player plays; a page's events pass as they are.
+  const events = useMemo(() => (received ? forPlayer(received) : undefined), [received]);
   const data = useMemo(() => derive(events ?? []), [events]);
   const live = stream.data ? !stream.data.complete : entry.live;
   const update = useUpdateRecording(project.id, entry.id);

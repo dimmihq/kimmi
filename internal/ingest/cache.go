@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/dimmihq/kimmi/internal/project"
 	"github.com/dimmihq/kimmi/internal/settings"
 	"github.com/dimmihq/kimmi/internal/store"
 )
@@ -20,6 +21,9 @@ type Project struct {
 	Name     string
 	Timezone string
 	Origins  []string
+	// App is a native app's project: a request without an Origin header
+	// is the app itself and is let in.
+	App bool
 	// Config is the ready-to-send /i/v1/config body.
 	Config   []byte
 	Settings settings.Settings
@@ -87,7 +91,7 @@ func (c *Cache) Load(ctx context.Context) error {
 	byID := make(map[string]*Project, len(projects))
 	for _, p := range projects {
 		s := settings.Decode(p.Settings, p.RetentionDays, p.KeepStarred)
-		proj := &Project{ID: p.ID, OrgID: p.OrgID, Name: p.Name, Timezone: p.Timezone, Origins: normalizeOrigins(p.Origins),
+		proj := &Project{ID: p.ID, OrgID: p.OrgID, Name: p.Name, Timezone: p.Timezone, Origins: normalizeOrigins(p.Origins), App: p.Platform == project.App,
 			Config: configBody(true, s), Settings: s}
 		if zone, err := time.LoadLocation(p.Timezone); err == nil {
 			proj.zone = zone
@@ -177,7 +181,7 @@ func normalizeOrigins(origins []string) []string {
 // Allows reports whether a request from origin may send data. An empty list
 // allows everyone; "https://*.acme.dev" allows every subdomain over https.
 func (p *Project) Allows(origin string) bool {
-	if len(p.Origins) == 0 {
+	if len(p.Origins) == 0 || (origin == "" && p.App) {
 		return true
 	}
 	origin = strings.ToLower(origin)

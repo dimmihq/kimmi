@@ -13,6 +13,7 @@ import { api } from '@/api/http';
 import type { RecordingEvents } from '@/api/types';
 import { day, duration } from '@/lib/format';
 import { derive, urlAt } from '@/replay/derive';
+import { forPlayer } from '@/replay/mobile';
 import {
   ReplayAddress,
   ReplayControls,
@@ -130,7 +131,8 @@ function useSharedEvents(token: string) {
 function SharedRecording({ token, link }: { token: string; link: SharedLink }) {
   const recording = link.recording;
   const stream = useSharedEvents(token);
-  const events = stream.data?.events;
+  const received = stream.data?.events;
+  const events = useMemo(() => (received ? forPlayer(received) : undefined), [received]);
   const data = useMemo(() => derive(events ?? []), [events]);
   // Only where the visitor went is marked: clicks, errors and the rest stay in the dashboard.
   const marks = useMemo(

@@ -20,7 +20,10 @@ import (
 )
 
 // Platforms are the accepted platform names.
-var Platforms = []string{"react", "next", "vue", "astro", "svelte", "script"}
+var Platforms = []string{"react", "next", "vue", "astro", "svelte", "script", "react-native"}
+
+// App is the platform of a native app: its requests carry no Origin header.
+const App = "react-native"
 
 var (
 	slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)

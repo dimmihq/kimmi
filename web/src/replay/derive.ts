@@ -314,6 +314,16 @@ export function derive(events: readonly RawEvent[]): Derived {
           activity.push({ t, kind: 'navigate', label: path || '/', detail: title || undefined });
           break;
         }
+        // A native app's recording (see mobile.ts): a tap, and the app leaving or coming back.
+        case 'tap':
+          activity.push({ t, kind: 'click', label: 'Tapped' });
+          break;
+        case 'app-state': {
+          const state = text(payload.state);
+          if (state === 'background') activity.push({ t, kind: 'idle', label: 'App went to the background' });
+          else if (state === 'active') activity.push({ t, kind: 'idle', label: 'App came to the front' });
+          break;
+        }
         case 'console': {
           const level = text(payload.level, 'log');
           consoleEntries.push({

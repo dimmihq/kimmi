@@ -14,6 +14,10 @@ func TestPublicEventIsAnAllowList(t *testing.T) {
 		`{"type":2,"timestamp":2,"data":{"node":{"type":0,"id":1}}}`:                       "",
 		`{"type":3,"timestamp":3,"data":{"source":2,"type":2,"id":7}}`:                     "",
 		`{"type":4,"timestamp":4,"data":{"href":"https://a.dev/","width":10,"height":10}}`: "",
+		// A native app's recording: its frames, touches and screen names, each cut to its own fields.
+		`{"type":5,"timestamp":6,"data":{"tag":"frame","payload":{"w":390,"h":844,"format":"jpeg","data":"AAAA","note":"no"}}}`:                                      `{"type":5,"timestamp":6,"data":{"tag":"frame","payload":{"w":390,"h":844,"format":"jpeg","data":"AAAA"}}}`,
+		`{"type":5,"timestamp":7,"data":{"tag":"touch","payload":{"x":10.5,"y":20,"phase":"start","target":"Pay"}}}`:                                                 `{"type":5,"timestamp":7,"data":{"tag":"touch","payload":{"x":10.5,"y":20,"phase":"start"}}}`,
+		`{"type":5,"timestamp":8,"data":{"tag":"screen","payload":{"name":"Checkout","path":"/checkout","params":{"id":"7"}}}}`:                                      `{"type":5,"timestamp":8,"data":{"tag":"screen","payload":{"name":"Checkout","path":"/checkout"}}}`,
 		`{"type":5,"timestamp":5,"data":{"tag":"navigate","payload":{"href":"https://a.dev/x","path":"/x","title":"X","secret":"no","user":{"email":"ada@x.dev"}}}}`: `{"type":5,"timestamp":5,"data":{"tag":"navigate","payload":{"href":"https://a.dev/x","path":"/x","title":"X"}}}`,
 	}
 	for in, want := range kept {
@@ -38,6 +42,8 @@ func TestPublicEventIsAnAllowList(t *testing.T) {
 		`{"type":5,"timestamp":1,"data":{"tag":"identify","payload":{"id":"user-42","email":"ada@x.dev","name":"Ada"}}}`,
 		`{"type":5,"timestamp":1,"data":{"tag":"track","payload":{"name":"signup","props":{"plan":"pro"}}}}`,
 		`{"type":5,"timestamp":1,"data":{"tag":"something-new","payload":{}}}`,
+		`{"type":5,"timestamp":1,"data":{"tag":"app-state","payload":{"state":"background"}}}`,
+		`{"type":5,"timestamp":1,"data":{"tag":"frame","payload":"not an object"}}`,
 		`{"type":6,"timestamp":1,"data":{"plugin":"rrweb/console@1","payload":{"payload":["secret"]}}}`,
 		`{"type":7,"timestamp":1,"data":{}}`,
 		`{"timestamp":1}`,

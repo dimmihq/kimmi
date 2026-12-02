@@ -21,6 +21,8 @@ type Agent struct {
 // browsers is checked in order: Chromium forks also say "Chrome" and almost
 // everything says "Safari", so the specific tokens come first.
 var browsers = []struct{ token, name string }{
+	// A native app recorded with the React Native SDK names itself this way.
+	{"kimmi-react-native/", "App"},
 	{"Edg/", "Edge"}, {"EdgA/", "Edge"}, {"EdgiOS/", "Edge"},
 	{"OPR/", "Opera"}, {"Arc/", "Arc"},
 	{"SamsungBrowser/", "Samsung Internet"},
