@@ -44,7 +44,7 @@ const release = args.release ?? process.env.KIMMI_RELEASE ?? '';
 
 if (command !== 'upload' || !folder || args.help !== undefined) {
   process.stdout.write(usage);
-  process.exit(command === 'upload' && folder ? 0 : 2);
+  process.exit(args.help !== undefined || (command === 'upload' && folder) ? 0 : 2);
 }
 if (!host || !token || !project) {
   process.stderr.write('kimmi-sourcemaps: --host, --token and --project are required (or KIMMI_HOST, KIMMI_TOKEN, KIMMI_PROJECT)\n');

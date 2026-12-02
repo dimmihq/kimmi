@@ -1,7 +1,7 @@
 {
   "name": "@dimmi/kimmi-node",
-  "version": "0.1.0",
-  "description": "Server SDK for kimmi: events from your backend, feature flags and source map uploads",
+  "version": "0.2.0",
+  "description": "Server SDK for kimmi: backend events and errors tied to the session the browser records, feature flags and source map uploads",
   "license": "MIT",
   "repository": {
     "type": "git",

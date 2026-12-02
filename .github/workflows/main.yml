@@ -55,6 +55,8 @@ jobs:
       - run: pnpm --filter @dimmi/kimmi-react typecheck
       - run: pnpm --filter @dimmi/kimmi-react test
       - run: pnpm --filter @dimmi/kimmi-react build
+      - run: node --test
+        working-directory: sdk/node
       - run: pnpm --filter @kimmi/web test
       - run: pnpm --filter @kimmi/web build
       - run: pnpm --filter @kimmi/site build

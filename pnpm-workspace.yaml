@@ -3,6 +3,8 @@ packages:
   - site
   - sdk/*
   - examples/*
+  # An Expo app with its own npm install: it takes the SDK packed, the way an app outside this repository would.
+  - '!examples/react-native'
 allowBuilds:
   esbuild: true
   sharp: true
