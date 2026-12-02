@@ -40,6 +40,18 @@ describe('a native app in the player', () => {
     expect(events[2]!.data).toMatchObject({ width: 844, height: 390 });
   });
 
+  it('starts a new page when the app says its window is new, and every sixty frames', () => {
+    // The app was opened again inside one session: rrweb waits for a full snapshot after a Meta event.
+    const again = forPlayer([meta, frame(1100, 'AAAA'), frame(2100, 'BBBB'), { ...meta, timestamp: 9000 }, frame(9100, 'CCCC'), frame(9900, 'DDDD')]);
+    expect(again.map((event) => event.type)).toEqual([4, 2, 3, 4, 2, 3]);
+    expect(again[3]!.timestamp).toBe(9100);
+    expect(JSON.stringify(again[4]!.data)).toContain('CCCC');
+
+    const long = forPlayer([meta, ...Array.from({ length: 130 }, (_, i) => frame(1100 + i * 1000, `F${i}`))]);
+    expect(long.filter((event) => event.type === 2)).toHaveLength(3);
+    expect(long.filter((event) => event.type === 4)).toHaveLength(3);
+  });
+
   it('turns touches into touches on the image, a short still one into a tap, and screens into navigations', () => {
     const events = forPlayer([
       meta,
