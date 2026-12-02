@@ -21,12 +21,14 @@ import { failed, SectionError, Skeleton } from '../settings/parts';
 
 export type Framework = Platform;
 
-export const INSTALL_COMMAND = 'npm install @dimmi/kimmi-browser';
+/** The package a framework installs: an app takes the React Native one, a site the browser one. */
+export const installCommand = (framework: Framework) =>
+  `npm install ${framework === 'react-native' ? '@dimmi/kimmi-react-native' : '@dimmi/kimmi-browser'}`;
 
 export const FRAMEWORK_LABEL: Record<Framework, string> = PLATFORM_LABEL;
 
 export const FRAMEWORK_OPTIONS: { value: Framework; label: string }[] = (
-  ['react', 'next', 'vue', 'astro', 'svelte', 'script'] as const
+  ['react', 'next', 'vue', 'astro', 'svelte', 'script', 'react-native'] as const
 ).map((value) => ({ value, label: FRAMEWORK_LABEL[value] }));
 
 /**
@@ -38,6 +40,20 @@ export function installSnippet(framework: Framework, key: string, host = window.
   const sdk = `import kimmi from '@dimmi/kimmi-browser';`;
 
   switch (framework) {
+    case 'react-native':
+      return {
+        file: 'App.tsx',
+        code: `import { KimmiProvider } from '@dimmi/kimmi-react-native';
+
+// It has native code: with Expo it needs a development build, not Expo Go.
+export default function App() {
+  return (
+    <KimmiProvider options={{ key: '${key}', host: '${host}' }}>
+      <Navigation />
+    </KimmiProvider>
+  );
+}`,
+      };
     case 'script':
       return {
         file: 'index.html',
@@ -157,7 +173,7 @@ function InstallGuide({ current }: { current: Project }) {
       </SettingSection>
 
       <SettingSection title="Install" description="Add the recorder to your app.">
-        <CopyLine value={INSTALL_COMMAND} label="Copy command" />
+        <CopyLine value={installCommand(framework)} label="Copy command" />
       </SettingSection>
 
       <SettingSection

@@ -1,7 +1,7 @@
 /** Shapes returned by the server. Mirrors docs/contract.md. */
 
 export type Role = 'owner' | 'admin' | 'member' | 'viewer';
-export type Platform = 'react' | 'next' | 'vue' | 'astro' | 'svelte' | 'script';
+export type Platform = 'react' | 'next' | 'vue' | 'astro' | 'svelte' | 'script' | 'react-native';
 export type Device = 'Desktop' | 'Mobile' | 'Tablet';
 
 export interface User {
