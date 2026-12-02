@@ -13,6 +13,7 @@ import { Invite } from './pages/Invite';
 import { Live } from './pages/Live';
 import { Login } from './pages/Login';
 import { NewProject } from './pages/NewProject';
+import { OpenRecording } from './pages/OpenRecording';
 import { Overview } from './pages/Overview';
 import { Performance } from './pages/Performance';
 import { Player } from './pages/Player';
@@ -87,6 +88,7 @@ export function App() {
             <Route path="/" element={<Navigate to="/projects" replace />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/new" element={<NewProject />} />
+            <Route path="/r/:recordingId" element={<OpenRecording />} />
             <Route path="/projects/:projectId">
               <Route index element={<Overview />} />
               <Route path="recordings" element={<Recordings />} />

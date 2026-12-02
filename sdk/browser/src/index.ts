@@ -82,6 +82,9 @@ export function getAnonymousId(): string | null {
   }
 }
 
+/** Records again after `stop()`, under the same rules as the first start. Before `init` it does nothing. */
+export const start = safe((): void => client()?.start());
+
 /** The id of the session being recorded, or null when nothing is recorded. */
 export function getSessionId(): string | null {
   try {
@@ -91,25 +94,65 @@ export function getSessionId(): string | null {
   }
 }
 
+/** Where the session being recorded opens in the dashboard, or null when nothing is recorded. */
+export function getSessionUrl(): string | null {
+  try {
+    return client()?.getSessionUrl() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calls `listener` with the session id whenever recording starts, stops or moves to a new session.
+ * Returns how to stop listening. On a server it never calls.
+ */
+export function onSessionChange(listener: (sessionId: string | null) => void): () => void {
+  try {
+    return client()?.onSessionChange(listener) ?? (() => {});
+  } catch {
+    return () => {};
+  }
+}
+
 export interface KimmiApi {
   init(options: InitOptions): void;
   identify(id: string, traits?: Traits): void;
   optIn(): void;
   optOut(): void;
   stop(): void;
+  start(): void;
   getSessionId(): string | null;
   getVisitId(): string | null;
   getAnonymousId(): string | null;
   flag(key: string): FlagValue;
   flags(): Record<string, FlagValue>;
   onFlags(listener: (flags: Record<string, FlagValue>) => void): () => void;
+  getSessionUrl(): string | null;
+  onSessionChange(listener: (sessionId: string | null) => void): () => void;
   track(name: string, props?: Record<string, unknown>): void;
   feedback(text: string, options?: FeedbackOptions): void;
   showFeedback(): void;
 }
 
 const kimmi: KimmiApi = {
-  init, identify, optIn, optOut, stop, getSessionId, getVisitId, getAnonymousId, flag, flags, onFlags, track, feedback, showFeedback,
+  init,
+  identify,
+  optIn,
+  optOut,
+  stop,
+  start,
+  getSessionId,
+  getVisitId,
+  getAnonymousId,
+  flag,
+  flags,
+  onFlags,
+  getSessionUrl,
+  onSessionChange,
+  track,
+  feedback,
+  showFeedback,
 };
 
 export default kimmi;

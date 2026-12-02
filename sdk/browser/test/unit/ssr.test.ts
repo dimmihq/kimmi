@@ -1,6 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import kimmi, { feedback, getSessionId, identify, init, optIn, optOut, showFeedback, stop, track } from '../../src/index';
+import kimmi, {
+  feedback,
+  getSessionId,
+  getSessionUrl,
+  identify,
+  init,
+  onSessionChange,
+  optIn,
+  optOut,
+  showFeedback,
+  start,
+  stop,
+  track,
+} from '../../src/index';
 
 describe('server-side rendering', () => {
   it('does nothing without a window', () => {
@@ -15,9 +28,12 @@ describe('server-side rendering', () => {
       showFeedback();
       kimmi.track('signup');
       stop();
+      start();
+      onSessionChange(() => {})();
       kimmi.init({ key: 'km_pub_test', host: 'http://localhost:8700' });
     }).not.toThrow();
     expect(getSessionId()).toBeNull();
     expect(kimmi.getSessionId()).toBeNull();
+    expect(getSessionUrl()).toBeNull();
   });
 });
