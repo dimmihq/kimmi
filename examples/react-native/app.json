@@ -4,7 +4,6 @@
     "slug": "fernhill-app",
     "version": "1.4.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
     "scheme": "fernhillapp",
     "userInterfaceStyle": "light",
     "ios": {
@@ -19,6 +18,8 @@
       "package": "dev.kimmi.example",
       "usesCleartextTraffic": true
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router"
+    ]
   }
 }

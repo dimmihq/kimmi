@@ -116,7 +116,18 @@ Upload a build's source maps so error stacks read as your code:
 npx -p @dimmi/kimmi-node kimmi-sourcemaps upload ./dist --release v1.4.0
 ```
 
-Analytics is off until you turn it on in the project's settings. The recorder is also a typed package, `@dimmi/kimmi-browser`, in [`sdk/browser`](sdk/browser); the server package is [`sdk/node`](sdk/node); React and Next.js examples are in [`examples`](examples).
+Analytics is off until you turn it on in the project's settings.
+
+## Packages
+
+| Package | For |
+| --- | --- |
+| [`@dimmi/kimmi-browser`](sdk/browser) | Any site. The script tag above is the same recorder |
+| [`@dimmi/kimmi-react`](sdk/react) | React and Next.js: a provider and hooks |
+| [`@dimmi/kimmi-react-native`](sdk/react-native) | iOS and Android apps: masked screenshots taken on the device |
+| [`@dimmi/kimmi-node`](sdk/node) | A backend: its events and errors tied to the session a request came from |
+
+Each takes the same `key` and `host` and has the same `identify` and `track`. Working examples are in [`examples`](examples).
 
 ## Configure
 
