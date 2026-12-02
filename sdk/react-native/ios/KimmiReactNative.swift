@@ -1,5 +1,6 @@
 import Foundation
 import React
+import Security
 import UIKit
 
 /// The device half of @dimmi/kimmi-react-native: it takes a picture of the app's window, paints over
@@ -153,6 +154,20 @@ final class KimmiReactNative: NSObject {
   func setItem(_ key: String, value: String?, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
     if let value = value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
     resolve(NSNull())
+  }
+
+  // MARK: Random bytes
+
+  /// Bytes from the system's secure random source, base64: session and visitor ids are made of them.
+  @objc(random:resolver:rejecter:)
+  func random(_ count: NSNumber, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    let length = min(4096, max(16, count.intValue))
+    var bytes = [UInt8](repeating: 0, count: length)
+    guard SecRandomCopyBytes(kSecRandomDefault, length, &bytes) == errSecSuccess else {
+      reject("kimmi_random", "no random bytes", nil)
+      return
+    }
+    resolve(Data(bytes).base64EncodedString())
   }
 
   // MARK: Batches that wait for the network

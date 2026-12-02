@@ -68,6 +68,8 @@ export interface Host {
   capture(options: CaptureOptions): Promise<Frame | 'unchanged' | null>;
   getItem(key: string): Promise<string | null>;
   setItem(key: string, value: string | null): Promise<void>;
+  /** `count` bytes from the device's secure random source: session and visitor ids are made of them. */
+  random(count: number): Promise<Uint8Array>;
   /** Where batches wait while the server cannot be reached; null keeps them in memory only. */
   queue: QueueStore | null;
   fetch: typeof fetch;
@@ -85,6 +87,8 @@ const TAP_PX = 12;
 const TAP_MS = 600;
 /** A frame is base64 in JSON: a batch is cut before it nears the server's 5 MiB limit. */
 const MAX_BATCH_CHARS = 3_000_000;
+/** Random bytes asked from the device at a time: enough for a hundred ids. */
+const POOL_BYTES = 1024;
 
 interface Session {
   id: string;
@@ -99,9 +103,10 @@ interface Recorded {
   data: unknown;
 }
 
-export function uuidv7(now = Date.now()): string {
+/** A UUID version 7: the time, then ten of `random`'s bytes, which must come from the device's secure source. */
+export function uuidv7(now: number, random: Uint8Array): string {
   const bytes = new Uint8Array(16);
-  for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  bytes.set(random.subarray(0, 10), 6);
   let ms = now;
   for (let i = 5; i >= 0; i--) {
     bytes[i] = ms % 256;
@@ -111,6 +116,13 @@ export function uuidv7(now = Date.now()): string {
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** `text` without the slashes at its end. A loop, not a pattern: a pattern can be made to crawl by a long run of slashes. */
+export function trimSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 47) end--;
+  return text.slice(0, end);
 }
 
 /** Whether a session falls inside the project's sample: the same answer every time for one id. */
@@ -165,13 +177,17 @@ export class Kimmi {
   private early: Array<() => void> | null = [];
   private listeners = new Set<(sessionId: string | null) => void>();
   private announced: string | null = null;
+  /** Random bytes waiting to become ids, asked from the device ahead of time so an id can be made at once. */
+  private pool: Uint8Array = new Uint8Array(0);
+  private drawn = 0;
+  private filling = false;
 
   constructor(private readonly host: Host) {}
 
   /** Starts recording for the project behind `key`. Calling it again does nothing. */
   init(options: InitOptions): void {
     if (this.options || !options?.key || !options.host) return;
-    this.options = { ...options, host: options.host.replace(/\/+$/, '') };
+    this.options = { ...options, host: trimSlashes(options.host) };
     void this.boot().catch(() => {
       this.early = null;
     });
@@ -179,15 +195,18 @@ export class Kimmi {
 
   private async boot(): Promise<void> {
     const options = this.options!;
-    const [device, anonymous, identity, consent, session] = await Promise.all([
+    const [pool, device, anonymous, identity, consent, session] = await Promise.all([
+      this.host.random(POOL_BYTES),
       this.host.info(),
       this.host.getItem(KEYS.anonymous),
       this.host.getItem(KEYS.identity),
       this.host.getItem(KEYS.consent),
       this.host.getItem(KEYS.session),
     ]);
+    this.pool = pool;
     this.device = device;
-    this.anonymousId = anonymous ?? uuidv7();
+    this.anonymousId = anonymous ?? this.id(Date.now()) ?? '';
+    if (!this.anonymousId) throw new Error('no random source');
     if (!anonymous) void this.host.setItem(KEYS.anonymous, this.anonymousId);
     this.identity ??= parse<Identity>(identity) ?? undefined;
     this.consent = consent;
@@ -208,6 +227,28 @@ export class Kimmi {
     this.early = null;
     this.begin();
     for (const call of early) call();
+  }
+
+  /** A new id from the pool, or null when the pool is empty. The pool is topped up as it empties. */
+  private id(now: number): string | null {
+    const left = this.pool.length - this.drawn;
+    if (left < POOL_BYTES / 4 && !this.filling) {
+      this.filling = true;
+      void this.host
+        .random(POOL_BYTES)
+        .then((bytes) => {
+          this.pool = bytes;
+          this.drawn = 0;
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          this.filling = false;
+        });
+    }
+    if (left < 10) return null;
+    const id = uuidv7(now, this.pool.subarray(this.drawn, this.drawn + 10));
+    this.drawn += 10;
+    return id;
   }
 
   /** The project's settings. Without a network at launch it is asked again, at longer intervals. */
@@ -264,7 +305,12 @@ export class Kimmi {
     const limits = config.capture;
     const stored = this.session;
     const expired = !stored || now - stored.lastActivity > limits.idleTimeoutMs || now - stored.startedAt >= limits.maxLengthMs;
-    if (expired) this.session = { id: uuidv7(now), seq: 0, startedAt: now, lastActivity: now };
+    if (expired) {
+      const id = this.id(now);
+      // No random bytes at hand: nothing starts now, and the next call finds the pool filled again.
+      if (!id) return;
+      this.session = { id, seq: 0, startedAt: now, lastActivity: now };
+    }
     if (!sampled(this.session!.id, config.sampleRate)) return;
 
     this.running = true;
@@ -558,7 +604,12 @@ export class Kimmi {
   /** Ends the current session and starts a new one. */
   private rotate(at: number): void {
     this.flush(true);
-    this.session = { id: uuidv7(at), seq: 0, startedAt: at, lastActivity: at };
+    const id = this.id(at);
+    if (!id) {
+      this.shutdown(false);
+      return;
+    }
+    this.session = { id, seq: 0, startedAt: at, lastActivity: at };
     if (!sampled(this.session.id, this.config!.sampleRate)) {
       this.shutdown(false);
       return;

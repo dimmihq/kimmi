@@ -1,7 +1,7 @@
 import { gunzipSync, strFromU8 } from 'fflate';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Kimmi, sampled, type CaptureOptions, type DeviceInfo, type Frame, type Host } from '../src/core';
+import { Kimmi, sampled, trimSlashes, uuidv7, type CaptureOptions, type DeviceInfo, type Frame, type Host } from '../src/core';
 import { fromBase64, toBase64 } from '../src/transport';
 import { banner, SHARED } from '../scripts/sync-shared.mjs';
 
@@ -53,6 +53,7 @@ function world(config: Record<string, unknown> = {}) {
       state.frames++;
       return { data: `FRAME${state.frames}`, w: 390, h: 844, format: 'jpeg' };
     },
+    random: async (count) => crypto.getRandomValues(new Uint8Array(count)),
     getItem: async (key) => items.get(key) ?? null,
     setItem: async (key, value) => {
       if (value === null) items.delete(key);
@@ -328,6 +329,15 @@ describe('helpers', () => {
       expect([...fromBase64(toBase64(bytes))]).toEqual([...bytes]);
     }
     expect(toBase64(new TextEncoder().encode('kimmi'))).toBe('a2ltbWk=');
+  });
+
+  it('makes ids from the bytes it is given, and trims slashes without a pattern', () => {
+    const id = uuidv7(1_796_000_000_000, Uint8Array.from({ length: 10 }, (_, i) => i + 1));
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(id.endsWith('8304-05060708090a')).toBe(true);
+    expect(uuidv7(1_796_000_000_000, new Uint8Array(10))).not.toBe(id);
+    expect(trimSlashes('http://kimmi.test///')).toBe('http://kimmi.test');
+    expect(trimSlashes('/'.repeat(200_000))).toBe('');
   });
 
   it('samples a session the same way every time', () => {

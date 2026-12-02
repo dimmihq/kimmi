@@ -1,6 +1,7 @@
 import { AppState, NativeModules, Platform } from 'react-native';
 import { Kimmi, type CaptureOptions, type DeviceInfo, type Frame, type Host, type InitOptions } from './core';
 import type { Traits } from './shared/types';
+import { fromBase64 } from './transport';
 
 /**
  * The one recorder of the app, bound to the device: the native module takes and masks the frames, and
@@ -16,6 +17,8 @@ interface NativeKimmi {
   queueRead(name: string): Promise<string | null>;
   queueRemove(name: string): Promise<void>;
   queueList(): Promise<Array<{ name: string; size: number }>>;
+  /** `count` bytes from the system's secure random source, base64. */
+  random(count: number): Promise<string>;
 }
 
 const native = (NativeModules as { KimmiReactNative?: NativeKimmi }).KimmiReactNative ?? null;
@@ -55,6 +58,7 @@ const host: Host = {
   queue: native
     ? { write: native.queueWrite, read: native.queueRead, remove: native.queueRemove, list: native.queueList }
     : null,
+  random: (count) => (native ? native.random(count).then(fromBase64) : Promise.reject(new Error('no random source'))),
   fetch: fetchFn,
 };
 

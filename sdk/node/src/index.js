@@ -40,6 +40,13 @@ export class KimmiError extends Error {
   }
 }
 
+/** `text` without the slashes at its end. A loop, not a pattern: a pattern can be made to crawl by a long run of slashes. */
+function trimSlashes(text) {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 47) end--;
+  return text.slice(0, end);
+}
+
 export class Kimmi {
   /**
    * @param {{ host: string, token: string, project: string, flushAt?: number, flushInterval?: number,
@@ -48,7 +55,7 @@ export class Kimmi {
   constructor(options) {
     const { host, token, project } = options || {};
     if (!host || !token || !project) throw new Error('kimmi: host, token and project are required');
-    this.host = String(host).replace(/\/+$/, '');
+    this.host = trimSlashes(String(host));
     this.base = `${this.host}/api/v1/projects/${encodeURIComponent(project)}`;
     this.token = token;
     this.timeout = options.timeout ?? 10_000;

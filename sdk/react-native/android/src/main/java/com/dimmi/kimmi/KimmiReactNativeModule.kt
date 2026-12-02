@@ -30,6 +30,7 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.SecureRandom
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
@@ -207,6 +208,16 @@ class KimmiReactNativeModule(private val context: ReactApplicationContext) : Rea
   fun setItem(key: String, value: String?, promise: Promise) {
     values.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
     promise.resolve(null)
+  }
+
+  // Random bytes
+
+  /** Bytes from the system's secure random source, base64: session and visitor ids are made of them. */
+  @ReactMethod
+  fun random(count: Double, promise: Promise) {
+    val bytes = ByteArray(min(4096, max(16, count.toInt())))
+    SecureRandom().nextBytes(bytes)
+    promise.resolve(Base64.encodeToString(bytes, Base64.NO_WRAP))
   }
 
   // Batches that wait for the network

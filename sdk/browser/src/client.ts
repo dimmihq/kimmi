@@ -23,7 +23,7 @@ import type {
   Traits,
 } from './types';
 import { urlAllowed } from './url-rules';
-import { listen as addListener, readStorage, safe, writeStorage } from './util';
+import { listen as addListener, readStorage, safe, trimSlashes, writeStorage } from './util';
 
 const FLUSH_INTERVAL_MS = 2000;
 const CHECKOUT_MS = 5 * 60_000;
@@ -148,7 +148,7 @@ export class Kimmi {
 
   init(options: InitOptions): void {
     if (this.options || !options?.key || !options.host) return;
-    this.options = { ...options, host: options.host.replace(/\/+$/, '') };
+    this.options = { ...options, host: trimSlashes(options.host) };
     const nativeFetch = window.fetch.bind(window);
     this.identity ??= loadIdentity();
     try {
