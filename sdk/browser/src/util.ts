@@ -51,3 +51,10 @@ export function uuidv7(now = Date.now()): string {
 export function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
+
+/** `text` without the slashes at its end. A loop, not a pattern: a pattern can be made to crawl by a long run of slashes. */
+export function trimSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text.charCodeAt(end - 1) === 47) end--;
+  return text.slice(0, end);
+}
