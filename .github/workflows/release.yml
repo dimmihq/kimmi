@@ -8,7 +8,7 @@
 #   a GitHub Release with the kimmi binary for Linux and macOS on amd64 and
 #   arm64 (dashboard and SDK embedded), kimmi.js and checksums
 #   the npm packages listed in sdk/packages.txt (@dimmi/kimmi-browser,
-#   -react, -node), each at the version in its own package.json; one whose
+#   -react, -node, -react-native), each at the version in its own package.json; one whose
 #   version is already on npm is left alone
 #
 # Repository secret: NPM_TOKEN, an npm token that may publish to @dimmi.
