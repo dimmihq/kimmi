@@ -15,40 +15,12 @@ import {
   SettingsHeader,
   toast,
 } from '@/ui';
-
-const INSTALL_COMMAND = 'npm install @dimmi/kimmi-browser';
+import { installCommand, installSnippet } from './project-settings/Install';
 
 const PLATFORM_OPTIONS = (Object.keys(PLATFORM_LABEL) as Platform[]).map((value) => ({
   value,
   label: PLATFORM_LABEL[value],
 }));
-
-const SNIPPET_FILE: Record<Platform, string> = {
-  react: 'src/main.tsx',
-  next: 'app/kimmi.tsx',
-  vue: 'src/main.ts',
-  astro: 'src/layouts/Layout.astro',
-  svelte: 'src/routes/+layout.svelte',
-  script: 'index.html',
-};
-
-/** The few lines that start recording on a site, with this project's key filled in. */
-function snippet(platform: Platform, key: string, host: string) {
-  if (platform === 'script') {
-    return `<script src="${host}/kimmi.js" data-key="${key}" defer></script>`;
-  }
-  const init = `kimmi.init({\n  key: '${key}',\n  host: '${host}',\n});`;
-  const indent = (code: string, by: string) => code.replace(/\n/g, `\n${by}`);
-  switch (platform) {
-    case 'next':
-      return `'use client';\n\nimport { kimmi } from '@dimmi/kimmi-browser';\nimport { useEffect } from 'react';\n\n// Render <Kimmi /> once in app/layout.tsx.\nexport function Kimmi() {\n  useEffect(() => {\n    ${indent(init, '    ')}\n  }, []);\n  return null;\n}`;
-    case 'astro':
-    case 'svelte':
-      return `<script>\n  import { kimmi } from '@dimmi/kimmi-browser';\n\n  ${indent(init, '  ')}\n</script>`;
-    default:
-      return `import { kimmi } from '@dimmi/kimmi-browser';\n\n${init}`;
-  }
-}
 
 function siteOrigin(value: string) {
   const trimmed = value.trim();
@@ -79,7 +51,8 @@ export function NewProject() {
   const origin = siteOrigin(site);
   const ready = name.trim().length > 0 && origin !== null;
   const host = (project?.origin ?? origin)?.replace(/^https?:\/\//, '') ?? 'your site';
-  const code = project ? snippet(framework, project.publicKey, window.location.origin) : '';
+  // The same example the project's Install page shows.
+  const example = project ? installSnippet(framework, project.publicKey) : null;
 
   return (
     <Page>
@@ -168,8 +141,8 @@ export function NewProject() {
             description={`Add kimmi to ${project.name} (${PLATFORM_LABEL[framework]}). The key is already filled in.`}
           >
             <div className="flex flex-col gap-3 p-3">
-              {framework === 'script' ? null : <CodeBlock label="terminal" code={INSTALL_COMMAND} />}
-              <CodeBlock label={SNIPPET_FILE[framework]} code={code} />
+              {framework === 'script' ? null : <CodeBlock label="terminal" code={installCommand(framework)} />}
+              <CodeBlock label={example?.file ?? ''} code={example?.code ?? ''} />
             </div>
           </SettingSection>
 

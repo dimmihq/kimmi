@@ -105,6 +105,7 @@ export const PLATFORM_LABEL = {
   astro: 'Astro',
   svelte: 'Svelte',
   script: 'Script tag',
+  'react-native': 'React Native',
 } as const;
 
 export const PLATFORM_COLOR = {
@@ -114,4 +115,5 @@ export const PLATFORM_COLOR = {
   astro: '#ff7a45',
   svelte: '#ff5d33',
   script: '#c8f560',
+  'react-native': '#58c4dc',
 } as const;
