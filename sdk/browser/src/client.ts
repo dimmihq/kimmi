@@ -1,7 +1,7 @@
 import { record } from 'rrweb';
 import type { eventWithTime } from '@rrweb/types';
 import { pageContext, startAnalytics, type Analytics } from './analytics';
-import { installCapture, installConsole, type CaptureSink } from './capture';
+import { installCapture, installConsole, installLinking, LINK_HEADERS, type CaptureSink } from './capture';
 import { fetchConfig } from './config';
 import { sanitizeDomEvent, type DomPrivacy } from './dom-privacy';
 import { FrustrationDetector, elementText, selectorFor } from './frustration';
@@ -159,6 +159,19 @@ export class Kimmi {
     const { host, key } = this.options;
     this.transport = new Transport(this.endpoint('batch'), nativeFetch, () => this.halt());
     this.early = [];
+    // Under the capture patches and for as long as the page lives: each request carries the ids there
+    // are at that moment, and none before the config has arrived.
+    const link = this.options.linkRequests;
+    if (link) {
+      installLinking({
+        origins: link === true ? [] : (link.origins ?? []),
+        headers: () => ({
+          [LINK_HEADERS.session]: this.getSessionId(),
+          [LINK_HEADERS.visit]: this.getVisitId(),
+          [LINK_HEADERS.anonymous]: this.getAnonymousId(),
+        }),
+      });
+    }
     this.installCapture(true);
     fetchConfig(nativeFetch, host, key)
       .then((config) => {

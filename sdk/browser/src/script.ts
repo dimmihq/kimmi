@@ -1,3 +1,4 @@
+import { parseLinkRequests } from './capture';
 import kimmi, { type KimmiApi } from './index';
 
 declare global {
@@ -12,8 +13,14 @@ try {
     const script = document.currentScript as HTMLScriptElement | null;
     const key = script?.dataset.key;
     if (script && key) {
-      const { host, release } = script.dataset;
-      kimmi.init({ key, host: host || new URL(script.src, location.href).origin, ...(release ? { release } : {}) });
+      const { host, release, linkRequests } = script.dataset;
+      const link = parseLinkRequests(linkRequests);
+      kimmi.init({
+        key,
+        host: host || new URL(script.src, location.href).origin,
+        ...(release ? { release } : {}),
+        ...(link ? { linkRequests: link } : {}),
+      });
     }
   }
 } catch {

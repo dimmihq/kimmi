@@ -231,6 +231,103 @@ function captureHistory(sink: CaptureSink): Teardown[] {
   ];
 }
 
+/** The request headers that tell a backend which session, visit and browser a request came from. */
+export const LINK_HEADERS = { session: 'x-kimmi-session', visit: 'x-kimmi-visit', anonymous: 'x-kimmi-anonymous' } as const;
+
+export interface LinkOptions {
+  /** Origins that get the headers besides the page's own, as `https://api.example.com`. */
+  origins: string[];
+  /** Read on every request: header name to value. Empty values are left out. */
+  headers: () => Record<string, string | null | undefined>;
+}
+
+/**
+ * Reads the script tag's `data-link-requests`: there with no value (or "true") means the page's own
+ * origin, a list of origins (spaces or commas between them) adds those, and "false" or no attribute is off.
+ */
+export function parseLinkRequests(value: string | undefined): boolean | { origins: string[] } {
+  if (value === undefined || value.trim() === 'false') return false;
+  const list = value.split(/[\s,]+/).filter((origin) => origin && origin !== 'true');
+  return list.length > 0 ? { origins: list } : true;
+}
+
+function origins(list: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const entry of list) {
+    try {
+      const origin = new URL(entry).origin;
+      if (origin !== 'null') out.add(origin);
+    } catch {
+      // not a URL: it matches nothing
+    }
+  }
+  return out;
+}
+
+/**
+ * Adds the link headers to the page's fetch and XHR requests: to its own origin and the listed ones,
+ * never to another. Apart from the capture patches, so it works while nothing is recorded or counted.
+ */
+export function installLinking(options: LinkOptions): Teardown {
+  const allowed = origins(options.origins);
+  const wanted = (url: string): Array<[string, string]> => {
+    const origin = new URL(url, location.href).origin;
+    if (origin !== location.origin && !allowed.has(origin)) return [];
+    return Object.entries(options.headers()).filter((entry): entry is [string, string] => !!entry[1]);
+  };
+  const teardowns: Teardown[] = [];
+  if (typeof window.fetch === 'function') {
+    teardowns.push(
+      patch(window, 'fetch', (original) =>
+        function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+          let next = init;
+          try {
+            const request = typeof Request !== 'undefined' && input instanceof Request ? input : null;
+            const add = wanted(request ? request.url : input instanceof URL ? input.href : String(input));
+            if (add.length > 0) {
+              // What the request would have sent: `init.headers` replaces a Request's own.
+              const headers = new Headers(init?.headers ?? request?.headers);
+              for (const [name, value] of add) headers.set(name, value);
+              next = { ...init, headers };
+            }
+          } catch {
+            // the request goes out as the page made it
+          }
+          return original.call(window, input, next);
+        } as typeof fetch,
+      ),
+    );
+  }
+  if (typeof XMLHttpRequest !== 'undefined') {
+    const proto = XMLHttpRequest.prototype;
+    const urls = new WeakMap<XMLHttpRequest, string>();
+    teardowns.push(
+      patch(proto, 'open', (original) =>
+        function (this: XMLHttpRequest, ...args: unknown[]) {
+          try {
+            urls.set(this, String(args[1]));
+          } catch {
+            // ignore
+          }
+          return (original as (...a: unknown[]) => void).apply(this, args);
+        } as typeof proto.open,
+      ),
+      patch(proto, 'send', (original) =>
+        function (this: XMLHttpRequest, body?: Document | XMLHttpRequestBodyInit | null) {
+          try {
+            const url = urls.get(this);
+            if (url !== undefined) for (const [name, value] of wanted(url)) this.setRequestHeader(name, value);
+          } catch {
+            // ignore
+          }
+          return original.call(this, body);
+        },
+      ),
+    );
+  }
+  return all(teardowns);
+}
+
 function all(teardowns: Teardown[]): Teardown {
   return () => {
     for (const teardown of teardowns) teardown();

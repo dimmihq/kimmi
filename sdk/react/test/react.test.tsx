@@ -83,6 +83,18 @@ describe('KimmiProvider', () => {
     expect(host.textContent).toBe('app');
   });
 
+  it('passes every option through, linkRequests among them', () => {
+    const all = { ...options, release: 'app@1', scrub: (text: string) => text, linkRequests: { origins: ['https://api.shop.test'] } };
+    act(() =>
+      root.render(
+        <KimmiProvider options={all}>
+          <p>app</p>
+        </KimmiProvider>,
+      ),
+    );
+    expect(named('init')[0]![1]).toEqual(all);
+  });
+
   it('asks to start on each render, which the SDK ignores after the first, and never stops on unmount', () => {
     const tree = (label: string) => (
       <KimmiProvider options={{ ...options, scrub: (text) => text }}>

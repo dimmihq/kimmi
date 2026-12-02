@@ -24,7 +24,7 @@ Or with no build step:
 
 | Call | What it does |
 |---|---|
-| `init({ key, host, release?, scrub? })` | Starts recording. A second call does nothing. |
+| `init({ key, host, release?, scrub?, linkRequests? })` | Starts recording. A second call does nothing. `linkRequests`: see [Link your backend](#link-your-backend). |
 | `identify(id, traits?)` | Attaches a user to this visitor and later sessions. Sent as given, never scrubbed. |
 | `optIn()` / `optOut()` | Records consent in `localStorage`. `optOut()` stops recording and analytics at once and drops anything not yet sent. |
 | `stop()` | Sends what is buffered and stops on this page. |
@@ -94,6 +94,35 @@ kimmi.showFeedback();
 ```
 
 `feedback()` sends up to 2000 characters, scrubbed, and the email as given. `showFeedback()` adds a small "Feedback" button to the bottom right of the page, or the bottom left with `showFeedback('bottom-left')`. A project can also show it without code, from its Analytics settings, where it is hidden by default. Its code is a separate file, `kimmi-feedback.js`, loaded from your kimmi server on first use, so it costs nothing until then. A project can also turn the button on from the dashboard. Both need analytics to be on.
+
+## Link your backend
+
+A backend cannot see which session a request came from unless the browser says so. Turn `linkRequests` on and it does:
+
+```js
+kimmi.init({ key: 'km_pub_...', host: 'https://kimmi.example.com', linkRequests: true });
+// requests to another origin of yours get them only when you list it:
+kimmi.init({ key, host, linkRequests: { origins: ['https://api.example.com'] } });
+```
+
+```html
+<script src="https://kimmi.example.com/kimmi.js" data-key="km_pub_..." data-link-requests defer></script>
+<script src="..." data-key="km_pub_..." data-link-requests="https://api.example.com" defer></script>
+```
+
+Every `fetch` and `XMLHttpRequest` to the page's own origin, and to the listed origins, then carries:
+
+| Header | Value |
+|---|---|
+| `x-kimmi-session` | `getSessionId()`, while a recording runs |
+| `x-kimmi-visit` | `getVisitId()`, while a visit is counted or recorded |
+| `x-kimmi-anonymous` | `getAnonymousId()`, where the browser may keep one |
+
+- It is off by default. No other origin ever gets the headers.
+- A header with no value is left out. Before the SDK has its settings, requests go out as they are.
+- A listed origin is another origin, so the browser asks it first (a CORS preflight): its server must allow the three headers in `Access-Control-Allow-Headers`.
+- It works with network capture off, and when nothing is recorded but analytics counts the visit.
+- [`@dimmi/kimmi-node`](../node) reads the headers: `kimmi.fromRequest(req)`. An event or an error your backend sends with them lands on the same visit, next to the recording.
 
 ## Feature flags
 
