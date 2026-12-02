@@ -49,7 +49,7 @@ export function SourceMaps() {
   const cli = `KIMMI_HOST=${host} \\
 KIMMI_TOKEN=km_sec_... \\
 KIMMI_PROJECT=${projectId} \\
-npx -p @kimmi/node kimmi-sourcemaps upload ./dist --release v1.4.0`;
+npx -p @dimmi/kimmi-node kimmi-sourcemaps upload ./dist --release v1.4.0`;
   const curl = `curl -X POST "${host}/api/v1/projects/${projectId}/sourcemaps?release=v1.4.0&name=assets/app-4f2a.js" \\
   -H "Authorization: Bearer km_sec_..." \\
   --data-binary @dist/assets/app-4f2a.js.map`;

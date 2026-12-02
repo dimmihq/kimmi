@@ -1,4 +1,4 @@
-import { useKimmi } from '@kimmi/react';
+import { useKimmi } from '@dimmi/kimmi-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCart } from '../cart';

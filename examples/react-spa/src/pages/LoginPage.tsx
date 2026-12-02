@@ -1,4 +1,4 @@
-import { useKimmi } from '@kimmi/react';
+import { useKimmi } from '@dimmi/kimmi-react';
 import { type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 

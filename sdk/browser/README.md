@@ -1,13 +1,13 @@
-# @kimmi/browser
+# @dimmi/kimmi-browser
 
 The browser SDK for kimmi, self-hosted session replay. It records the page with rrweb, adds console, network, error and frustration-click events, and sends everything to your kimmi server. It also sends page views, clicks, custom events and web vitals for the project's analytics.
 
 ```sh
-npm install @kimmi/browser
+npm install @dimmi/kimmi-browser
 ```
 
 ```ts
-import kimmi from '@kimmi/browser';
+import kimmi from '@dimmi/kimmi-browser';
 
 kimmi.init({ key: 'km_pub_...', host: 'https://kimmi.example.com', release: 'web@1.4.0' });
 kimmi.identify('user-42', { email: 'ada@example.com', name: 'Ada' });

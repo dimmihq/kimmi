@@ -7,7 +7,7 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   target: 'es2020',
-  external: ['react', '@kimmi/browser'],
+  external: ['react', '@dimmi/kimmi-browser'],
   // Everything here runs in the browser: the directive lets a Next.js server component import it as is.
   banner: { js: "'use client';" },
 });

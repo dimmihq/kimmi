@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // The real thing end to end: a running kimmi (`docker compose up --build`), the examples built against it,
 // a browser acting as visitors, then the dashboard and the API. Not part of CI: it needs the stack.
-//   pnpm --filter @kimmi/browser test:stack
+//   pnpm --filter @dimmi/kimmi-browser test:stack
 // Against a kimmi that is not the compose container (one on SQLite, say), set KIMMI_URL, KIMMI_BIN (the binary,
 // run with this shell's KIMMI_* environment to create the projects) and KIMMI_HOOK_HOST=localhost.
 export const KIMMI = process.env.KIMMI_URL ?? 'http://localhost:8700';

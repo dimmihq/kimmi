@@ -1,0 +1,5 @@
+# The packages published to npm, in the order they are built: one folder per line.
+# The release workflow publishes each at the version in its own package.json.
+sdk/browser
+sdk/react
+sdk/node

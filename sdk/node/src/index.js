@@ -1,4 +1,4 @@
-// @kimmi/node: what a backend says to kimmi. No dependencies; Node 18 or later.
+// @dimmi/kimmi-node: what a backend says to kimmi. No dependencies; Node 18 or later.
 
 const MAX_BATCH = 500;
 

@@ -11,8 +11,8 @@ cmd/kimmi/            main: `kimmi serve`, `kimmi admin`, `kimmi loadgen`, `kimm
 internal/             all Go packages (config, store, blob, ingest, worker, api, auth, guard, bootstrap, project, notify, webui)
 internal/webui/dist/  built dashboard + kimmi.js, embedded with go:embed (a placeholder index.html is committed)
 web/                  dashboard (Vite, React 19, Tailwind v4). Builds to web/dist
-sdk/browser/          @kimmi/browser (TypeScript, rrweb). Builds ESM + IIFE (dist/kimmi.js)
-sdk/node/             @kimmi/node (plain ESM, no dependencies): backend events, flags, and the kimmi-sourcemaps CLI
+sdk/browser/          @dimmi/kimmi-browser (TypeScript, rrweb). Builds ESM + IIFE (dist/kimmi.js)
+sdk/node/             @dimmi/kimmi-node (plain ESM, no dependencies): backend events, flags, and the kimmi-sourcemaps CLI
 examples/react-spa/   Vite React app using the SDK from npm-style import
 examples/nextjs/      Next.js app using the SDK
 docker-compose.yml    postgres + seaweedfs + kimmi
@@ -253,7 +253,7 @@ Standard rrweb 2.x events, plus rrweb custom events (`type: 5`) with these tags:
 | `identify` | `{ id, email, name }` |
 | `track` | `{ name, props }` from `kimmi.track`, so the player can show it |
 
-### SDK surface (`@kimmi/browser`)
+### SDK surface (`@dimmi/kimmi-browser`)
 
 ```ts
 kimmi.init({ key: 'km_pub_...', host: 'http://localhost:8700', release?: string,

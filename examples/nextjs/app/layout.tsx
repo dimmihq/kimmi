@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { KimmiProvider } from '@kimmi/react';
+import { KimmiProvider } from '@dimmi/kimmi-react';
 import './globals.css';
 
 export const metadata: Metadata = {

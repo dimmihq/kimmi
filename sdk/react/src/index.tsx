@@ -1,4 +1,4 @@
-import kimmi, { type FeedbackOptions, type InitOptions, type KimmiApi, type Traits } from '@kimmi/browser';
+import kimmi, { type FeedbackOptions, type InitOptions, type KimmiApi, type Traits } from '@dimmi/kimmi-browser';
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 
 /** Who is using the app: what `kimmi.identify` takes. */

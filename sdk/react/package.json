@@ -1,8 +1,17 @@
 {
-  "name": "@kimmi/react",
+  "name": "@dimmi/kimmi-react",
   "version": "0.1.0",
-  "description": "React bindings for kimmi, self-hosted session replay: a provider and hooks over @kimmi/browser",
+  "description": "React bindings for kimmi, self-hosted session replay: a provider and hooks over @dimmi/kimmi-browser",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dimmihq/kimmi.git",
+    "directory": "sdk/react"
+  },
+  "homepage": "https://github.com/dimmihq/kimmi/tree/main/sdk/react#readme",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.cjs",
@@ -29,7 +38,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@kimmi/browser": "workspace:^"
+    "@dimmi/kimmi-browser": "workspace:^"
   },
   "peerDependencies": {
     "react": ">=18"

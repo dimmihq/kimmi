@@ -3,7 +3,7 @@ node_modules
 dist
 .next
 data/
-bin/
+/bin/
 .env
 *.local
 # The embed folder holds two committed placeholders; a build fills it.

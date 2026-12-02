@@ -290,7 +290,7 @@ if (kimmi.flag('${example}')) {
 }
 kimmi.onFlags((flags) => render(flags)); // when the answer arrives, and after identify()
 
-// On your server, with @kimmi/node
+// On your server, with @dimmi/kimmi-node
 const flags = await kimmi.flags({ id: user.id, traits: { email: user.email, plan: user.plan } });`;
 
   return (

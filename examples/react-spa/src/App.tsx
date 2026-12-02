@@ -1,4 +1,4 @@
-import { useSessionId, useSessionUrl } from '@kimmi/react';
+import { useSessionId, useSessionUrl } from '@dimmi/kimmi-react';
 import { useState } from 'react';
 import { Link, NavLink, Route, Routes } from 'react-router';
 import { useCart } from './cart';
