@@ -175,6 +175,21 @@ export interface ProjectSettings {
   feedback: { button: 'hidden' | 'bottom-right' | 'bottom-left' };
   alerts: AlertSettings;
   sharing: { enabled: boolean };
+  flags: Flag[];
+}
+
+export type ConditionOp = 'is' | 'is_not' | 'contains' | 'starts_with' | 'ends_with';
+
+/** A feature flag: on for the share of matching visitors `rollout` names. */
+export interface Flag {
+  key: string;
+  description: string;
+  enabled: boolean;
+  rollout: number;
+  /** Traits the visitor must have, all of them. */
+  conditions: { prop: string; op: ConditionOp; value: string }[];
+  /** Arms the visitors who get the flag are split into; none means the flag is simply on. */
+  variants: { key: string; weight: number }[];
 }
 
 export interface ProjectMember {

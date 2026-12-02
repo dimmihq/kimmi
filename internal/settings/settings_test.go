@@ -70,3 +70,31 @@ func TestScrubDefaults(t *testing.T) {
 		t.Fatalf("encoded %v", body["privacy"])
 	}
 }
+
+func TestFlagValidation(t *testing.T) {
+	ok := `{"flags":[{"key":"new-checkout","enabled":true,"rollout":50,
+		"conditions":[{"prop":"email","op":"ends_with","value":"@acme.dev"}],
+		"variants":[{"key":"control","weight":50},{"key":"test","weight":50}]}]}`
+	s, fields, err := Default().Merge([]byte(ok))
+	if err != nil || fields != nil {
+		t.Fatalf("a valid flag was refused: %v %v", err, fields)
+	}
+	if len(s.Flags) != 1 || s.Flags[0].Variants[1].Key != "test" {
+		t.Fatalf("flags after merge: %+v", s.Flags)
+	}
+	// Stored and read back, the flags are still there.
+	if back := Decode(s.Encode(), 30, true); len(back.Flags) != 1 || back.Flags[0].Rollout != 50 {
+		t.Fatalf("flags after a round trip: %+v", back.Flags)
+	}
+	for name, patch := range map[string]string{
+		"flags.0.key":          `{"flags":[{"key":"New Checkout","rollout":100}]}`,
+		"flags.1.key":          `{"flags":[{"key":"a","rollout":100},{"key":"a","rollout":100}]}`,
+		"flags.0.rollout":      `{"flags":[{"key":"a","rollout":101}]}`,
+		"flags.0.conditions.0": `{"flags":[{"key":"a","rollout":100,"conditions":[{"prop":"email","op":"ends_with","value":""}]}]}`,
+		"flags.0.variants":     `{"flags":[{"key":"a","rollout":100,"variants":[{"key":"x","weight":60},{"key":"y","weight":60}]}]}`,
+	} {
+		if _, fields, _ := Default().Merge([]byte(patch)); fields[name] == "" {
+			t.Errorf("%s: no problem reported for %s (got %v)", name, patch, fields)
+		}
+	}
+}

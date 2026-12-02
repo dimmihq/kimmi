@@ -21,12 +21,14 @@ const (
 
 // Config is the validated server configuration.
 type Config struct {
-	HTTPAddr      string
-	PublicURL     string
-	Secret        string
-	DatabaseURL   string
-	Storage       string
-	StoragePath   string
+	HTTPAddr    string
+	PublicURL   string
+	Secret      string
+	DatabaseURL string
+	Storage     string
+	StoragePath string
+	// GeoPath is the folder the IP database is downloaded to.
+	GeoPath       string
 	S3            S3
 	Roles         []string
 	Signups       string
@@ -104,6 +106,7 @@ func Load(getenv func(string) string) (Config, error) {
 		DatabaseURL: get("KIMMI_DATABASE_URL", "sqlite://./data/kimmi.db"),
 		Storage:     get("KIMMI_STORAGE", "local"),
 		StoragePath: get("KIMMI_STORAGE_PATH", "./data/recordings"),
+		GeoPath:     get("KIMMI_GEO_PATH", "./data/geo"),
 		S3: S3{
 			Endpoint:  get("KIMMI_S3_ENDPOINT", ""),
 			Bucket:    get("KIMMI_S3_BUCKET", ""),

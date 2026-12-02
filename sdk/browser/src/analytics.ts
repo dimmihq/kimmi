@@ -111,6 +111,8 @@ export interface Analytics {
   frustration(kind: 'rage' | 'dead', payload: { selector: string; text: string; count?: number }): void;
   request(payload: CustomEventPayloads['network']): void;
   feedback(text: string, email?: string): void;
+  /** The id of the visit under way, for a backend to attach its own events to. */
+  visitId(): string | null;
   /** Stops for the page. With `send`, what is buffered leaves first. */
   stop(send: boolean): void;
 }
@@ -351,6 +353,10 @@ export function startAnalytics(host: AnalyticsHost, config: Config): Analytics {
       view(now);
     },
     track,
+    visitId() {
+      const visit = sync(Date.now());
+      return visit ? visit.id : null;
+    },
     error(payload) {
       add({ t: Date.now(), k: 'error', l: text(payload.message), d: { source: url(payload.source), stack: text(payload.stack.slice(0, 2000)) } });
     },

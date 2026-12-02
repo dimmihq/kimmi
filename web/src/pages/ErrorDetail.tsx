@@ -1,12 +1,19 @@
 import { Play, SearchX } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
-import { type ErrorDetail as ErrorData, type Occurrence, recordingsHref, useErrorGroup } from '@/api/analytics';
+import { type ReactNode, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  type ErrorDetail as ErrorData,
+  type Occurrence,
+  recordingsHref,
+  type StackFrame,
+  useErrorGroup,
+} from '@/api/analytics';
 import { isNotFound } from '@/api/app';
 import { ago, clock, compact } from '@/lib/format';
 import { useTrail } from '@/shell/AppFrame';
 import { ErrorNote, Skeleton, SkeletonRows } from '@/shell/states';
 import {
+  cn,
   CodeBlock,
   EmptyState,
   Figure,
@@ -15,6 +22,8 @@ import {
   PageHeader,
   Panel,
   PanelHeader,
+  Segmented,
+  Tag,
 } from '@/ui';
 import { DaysPicker, useDays } from './analytics/window';
 
@@ -42,6 +51,57 @@ function looksMinified(stack: string) {
     (lines.length === 1 && stack.length > 300) ||
     lines.some((line) => line.length > 500) ||
     /\.min\.|[.-][0-9a-f]{8,}\.(?:m?js|cjs)/i.test(stack)
+  );
+}
+
+/** A stack as the code that was written: each frame's place in the source, with the lines around it. */
+function Frames({ frames }: { frames: StackFrame[] }) {
+  // The first frame kimmi could map is where the error was thrown: it starts open.
+  const first = frames.findIndex((frame) => frame.mapped);
+  const [open, setOpen] = useState<number>(first);
+  return (
+    <div className="overflow-hidden rounded-lg border border-line bg-canvas">
+      {frames.map((frame, index) => {
+        const expanded = open === index && frame.mapped && (frame.code?.length ?? 0) > 0;
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a stack is an ordered list
+          <div key={index} className="border-b border-line-subtle last:border-b-0">
+            <button
+              type="button"
+              disabled={!frame.mapped || !frame.code?.length}
+              aria-expanded={expanded}
+              onClick={() => setOpen(expanded ? -1 : index)}
+              className={cn(
+                'flex w-full items-baseline gap-3 px-3.5 py-2 text-left font-mono text-mono',
+                frame.mapped ? 'text-fg-secondary hover:bg-hover' : 'text-fg-ghost',
+              )}
+            >
+              <span className={cn('min-w-0 shrink truncate', frame.mapped && 'text-fg')}>
+                {frame.function || '(anonymous)'}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-right">
+                {frame.mapped
+                  ? `${frame.source}:${frame.sourceLine}:${frame.sourceColumn}`
+                  : `${frame.file.replace(/^https?:\/\/[^/]+/, '')}:${frame.line}:${frame.column}`}
+              </span>
+            </button>
+            {expanded ? (
+              <pre className="overflow-x-auto border-t border-line-subtle bg-surface py-2 font-mono text-mono leading-[1.7]">
+                {frame.code!.map((line) => (
+                  <div
+                    key={line.n}
+                    className={cn('flex px-3.5', line.n === frame.sourceLine ? 'bg-danger-soft text-fg' : 'text-fg-muted')}
+                  >
+                    <span className="tabular w-10 shrink-0 select-none pr-3 text-right text-fg-ghost">{line.n}</span>
+                    <span className="whitespace-pre">{line.text}</span>
+                  </div>
+                ))}
+              </pre>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -121,6 +181,9 @@ function ErrorView({
   );
   const props = errorProps(latest?.props ?? '');
   const source = props.source || group.source;
+  const frames = latest?.frames ?? [];
+  const mapped = frames.some((frame) => frame.mapped);
+  const [view, setView] = useState<'source' | 'raw'>('source');
 
   return (
     <Page>
@@ -149,14 +212,49 @@ function ErrorView({
       </div>
 
       <Panel className="mt-3">
-        <PanelHeader title="Stack" description="From the latest occurrence" />
+        <PanelHeader
+          title="Stack"
+          description={
+            mapped ? (
+              <span className="inline-flex items-center gap-2">
+                From the latest occurrence <Tag tone="brand">Source maps applied</Tag>
+              </span>
+            ) : (
+              'From the latest occurrence'
+            )
+          }
+          action={
+            mapped ? (
+              <Segmented
+                label="Stack view"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'source', label: 'Source' },
+                  { value: 'raw', label: 'As shipped' },
+                ]}
+              />
+            ) : null
+          }
+        />
         <div className="px-4 pb-4">
           {props.stack ? (
             <>
-              <CodeBlock code={props.stack} label={source} />
-              {looksMinified(props.stack) ? (
+              {mapped && view === 'source' ? (
+                <Frames frames={frames} />
+              ) : (
+                <CodeBlock code={props.stack} label={source} />
+              )}
+              {!mapped && looksMinified(props.stack) ? (
                 <p className="mt-2 text-hint text-fg-meta">
-                  Stack traces come from the browser as shipped; source maps are not applied.
+                  This is the code as the browser ran it.{' '}
+                  <Link
+                    to={`/projects/${projectId}/settings/source-maps`}
+                    className="text-fg-secondary underline underline-offset-2 hover:text-fg"
+                  >
+                    Upload source maps
+                  </Link>{' '}
+                  to read it as the code you wrote.
                 </p>
               ) : null}
             </>

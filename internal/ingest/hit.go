@@ -15,7 +15,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/dimmihq/kimmi/internal/geo"
 	"github.com/dimmihq/kimmi/internal/guard"
 	"github.com/dimmihq/kimmi/internal/store"
 	"github.com/dimmihq/kimmi/internal/useragent"
@@ -201,7 +200,7 @@ func (h *Handler) hit(w http.ResponseWriter, r *http.Request) {
 	out := store.Hit{OrgID: p.OrgID, ProjectID: p.ID, VisitID: in.VisitID, VisitorKey: key, Cookieless: cookieless,
 		StartedAt: in.StartedAt, At: now.UnixMilli(), DayOffsetMs: p.DayOffsetMs(now),
 		Referrer: src.referrer, Channel: src.channel, UTMSource: src.utmSource, UTMMedium: src.utmMedium, UTMCampaign: src.utmCampaign,
-		CountryCode: geo.FromTimezone(in.Timezone).CountryCode, Device: agent.Device, Browser: agent.Browser, OS: agent.OS,
+		CountryCode: h.Geo.Place(h.Proxies.ClientIP(r), in.Timezone).CountryCode, Device: agent.Device, Browser: agent.Browser, OS: agent.OS,
 		Language: cut(in.Language, 20), ViewportW: in.Viewport.W, Release: cut(in.Release, 100), Funnels: p.Funnels,
 		Events: make([]store.Event, 0, len(in.Events))}
 	for _, e := range in.Events {

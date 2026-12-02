@@ -12,6 +12,7 @@ internal/             all Go packages (config, store, blob, ingest, worker, api,
 internal/webui/dist/  built dashboard + kimmi.js, embedded with go:embed (a placeholder index.html is committed)
 web/                  dashboard (Vite, React 19, Tailwind v4). Builds to web/dist
 sdk/browser/          @kimmi/browser (TypeScript, rrweb). Builds ESM + IIFE (dist/kimmi.js)
+sdk/node/             @kimmi/node (plain ESM, no dependencies): backend events, flags, and the kimmi-sourcemaps CLI
 examples/react-spa/   Vite React app using the SDK from npm-style import
 examples/nextjs/      Next.js app using the SDK
 docker-compose.yml    postgres + seaweedfs + kimmi
@@ -33,6 +34,7 @@ Environment variables only (compose loads `.env`). No config file.
 | `KIMMI_STORAGE` | `local` | `local` or `s3` |
 | `KIMMI_STORAGE_PATH` | `./data/recordings` | Folder for `local` |
 | `KIMMI_S3_ENDPOINT`, `KIMMI_S3_BUCKET`, `KIMMI_S3_REGION`, `KIMMI_S3_ACCESS_KEY`, `KIMMI_S3_SECRET_KEY` | | For `s3`; path-style addressing always |
+| `KIMMI_GEO_PATH` | `./data/geo` | Folder the IP database is downloaded to, once an owner turns address lookup on (see Visitor location) |
 | `KIMMI_ROLES` | `all` | Comma list of `ingest`, `api`, `worker`, or `all` |
 | `KIMMI_SIGNUPS` | `open` | `open` or `closed`. Closed: invite only; one sign-up is allowed only while the instance has no organisation at all |
 | `KIMMI_FLUSH_INTERVAL` | `2s` | How often an ingest node writes its buffered blocks |
@@ -107,8 +109,9 @@ Every row carries `org_id`; anything project-scoped carries `project_id`. Ids ar
 - `shares(id, org_id, project_id, kind recording|dashboard, session_id, start_ms, token_hash unique, created_by, created_at, expires_at)`
 - `feedback(id, org_id, project_id, visit_id, visitor_key, path, body, email, created_at, seen)`
 - `stats_daily(project_id, day, dim, k, visits, pageviews, bounces, duration_ms, new_visitors, time_ms, scroll_sum, scroll_n, exits, sketch)`, `events_daily(project_id, day, kind, name, path, n, visits, value, aux, num, first_ts, last_ts, label, props, last_visit)`, `heat_daily(project_id, day, path, device, x, y, n)`, `funnel_daily(project_id, day, funnel_id, step, visits)`, `funnel_visits(visit_id, funnel_id, project_id, day, step)`, `known_visitors(project_id, visitor_key, first_week, weeks)`, `cohort_weekly(project_id, cohort, week, visitors)`: what the analytics pages read (see Daily tables)
+- `sourcemaps(id, org_id, project_id, release, name, base, size_bytes, data, created_at)` unique on `(project_id, release, name)`; `data` is the map, gzipped; `base` the file name it is looked up by
 - `salts(day, salt)` the secret of each day's cookieless hashes; only today's is kept
-- `project_state(project_id, name, value, updated_at)` when an alert last fired, which week's digest was sent
+- `project_state(project_id, name, value, updated_at)` when an alert last fired, which week's digest was sent. The row with an empty `project_id` and name `geo` holds the instance's address lookup level
 
 Postgres: `sessions` is partitioned by day on `started_at`; retention drops whole partitions where every project agrees, and deletes by project otherwise. SQLite: same logical tables, no partitions. One `Store` interface, two implementations, one conformance test suite run against both.
 
@@ -158,7 +161,8 @@ CORS: any origin, no credentials. A project's `origins` list, when not empty, is
                "minDurationMs": 2000, "idleTimeoutMs": 900000, "maxLengthMs": 3600000,
                "urlRules": [ { "type": "contains", "pattern": "/checkout" } ] },
   "analytics": { "enabled": false, "cookieless": false, "autoEvents": true, "heatmaps": true },
-  "feedback": { "button": "hidden" }
+  "feedback": { "button": "hidden" },
+  "flags": false
 }
 ```
 
@@ -192,7 +196,7 @@ Metadata:
 }
 ```
 
-`seq` starts at 0 and increases by one per batch within a session. `startedAt` must be the same in every batch of a session. `counts`, `paths` and `pageviews` describe this batch only (the server sums them); `paths` lists the paths visited during the batch and `path` is the current one. `identity` is optional. Responses: `204` stored; `400` malformed; `403` origin not allowed or key unknown (SDK stops); `413` over 5 MB; `429` over quota or over the per (project, address) rate limit `KIMMI_INGEST_RATE`, with `Retry-After` in seconds (the SDK stops for the session); `503` the server is behind on writes, its buffer for the node or the project is full, or too many bodies are being read at once, with `Retry-After` (retry later). A batch body must arrive within 30 seconds. A `GET /i/v1/config` with an unknown key answers `200` with `recording: false`; a known key from a refused origin answers `403`. Origin entries may use a wildcard subdomain: `https://*.acme.dev`. The server reads device, browser and OS from the `User-Agent` header, and derives `country_code`, country and city from `timezone` with a small embedded IANA-zone table (no IP database). The IP is used only for rate limiting, stored according to `privacy.ip`.
+`seq` starts at 0 and increases by one per batch within a session. `startedAt` must be the same in every batch of a session. `counts`, `paths` and `pageviews` describe this batch only (the server sums them); `paths` lists the paths visited during the batch and `path` is the current one. `identity` is optional. Responses: `204` stored; `400` malformed; `403` origin not allowed or key unknown (SDK stops); `413` over 5 MB; `429` over quota or over the per (project, address) rate limit `KIMMI_INGEST_RATE`, with `Retry-After` in seconds (the SDK stops for the session); `503` the server is behind on writes, its buffer for the node or the project is full, or too many bodies are being read at once, with `Retry-After` (retry later). A batch body must arrive within 30 seconds. A `GET /i/v1/config` with an unknown key answers `200` with `recording: false`; a known key from a refused origin answers `403`. Origin entries may use a wildcard subdomain: `https://*.acme.dev`. The server reads device, browser and OS from the `User-Agent` header, and derives `country_code`, country and city from `timezone` with a small embedded IANA-zone table, or from the client address once the instance has an IP database (see Visitor location). The IP is otherwise used only for rate limiting, stored according to `privacy.ip`.
 
 ### `POST /i/v1/hit?key={publicKey}`
 
@@ -228,6 +232,12 @@ Keys: `t` time in ms, `k` kind, `p` path, `n` name, `l` label, `v` number, `x` `
 
 `{ "v": 1, "visitId", "anonymousId", "path", "text", "email" }` as `text/plain` JSON, at most 8 KB. `text` is required (2000 characters are kept), `email` optional. `204` stored; otherwise as for a hit.
 
+### `POST /i/v1/flags?key={publicKey}`
+
+`{ "v": 1, "anonymousId", "id", "traits": {} }` as `text/plain` JSON, at most 16 KB; answers `{ "flags": { "<key>": false | true | "<variant key>" } }` with every flag of the project. `id` and `traits` are what the site gave `kimmi.identify` (`email` and `name` among the traits). The rules never leave the server: a browser learns its own answers. Nothing is stored. `403` key unknown or origin refused; `429` rate limited, sharing the batch limit. It works whether or not analytics is on.
+
+A flag is decided from the flag and the person alone, so the browser, a backend and every node agree: the person is `id`, else `anonymousId`, else (a browser that keeps nothing) the day's cookieless hash. Disabled: `false`. Every condition must match (`prop` is a trait, or `id`; `op` is `is`, `is_not`, `contains`, `starts_with` or `ends_with`, compared without case; a missing trait matches only `is_not`). Then `sha256(key, "rollout", person)` places the person on 0..9999 and the flag is on below `rollout * 100`, so raising a rollout keeps everyone who had it; a person nobody can name gets only flags at 100. With variants a second hash (`"variant"`) picks one by its share and the answer is its key.
+
 ### Events inside a batch
 
 Standard rrweb 2.x events, plus rrweb custom events (`type: 5`) with these tags:
@@ -250,12 +260,19 @@ kimmi.init({ key: 'km_pub_...', host: 'http://localhost:8700', release?: string,
              scrub?: (text: string) => string /* runs on console, network, error and URL text before sending */ })
 kimmi.identify(id: string, traits?: { email?: string; name?: string; [k: string]: unknown })
 kimmi.optIn(); kimmi.optOut(); kimmi.stop(); kimmi.getSessionId(): string | null
+kimmi.getVisitId(): string | null       // the visit under way (the recording's id while one runs): what a backend passes as visitId
+kimmi.getAnonymousId(): string | null   // null where the browser may keep none: before consent, or a cookieless project
+kimmi.flag(key): boolean | string       // false, true, or the variant's key; the last known answer until the server has answered
+kimmi.flags(): Record<string, boolean | string>
+kimmi.onFlags(listener): () => void     // called with every answer (at once when one is in); returns the way to stop
 kimmi.track(name: string, props?: Record<string, unknown>)   // a `value` or `revenue` number is summed in reports
 kimmi.feedback(text: string, options?: { email?: string })
 kimmi.showFeedback(position?: 'bottom-right' | 'bottom-left') // loads {host}/kimmi-feedback.js and shows the button
 ```
 
 Analytics are off until a project turns them on (`analytics.enabled`, default `false`): a project that only records sends no hits, and its dashboard shows no analytics pages. `Project.analytics` in the dashboard API says which it is. Analytics start when `analytics.enabled`, independently of `sampleRate`, `urlRules`, `minDurationMs` and `startOnError`. A visit is named, in order: by the running recording session; when `analytics.cookieless`, by nothing kept in the browser (an id in memory for the page load, an empty `anonymousId`); otherwise by the anonymous id in `localStorage` and a visit in `sessionStorage` (`kimmi.visit`, 30 minutes of inactivity), when consent allows storage. `optOut()` and Do Not Track (with `privacy.respectDnt`) stop analytics too. With `analytics.cookieless` the recorder waits for `kimmi.optIn()` as if `privacy.requireConsent` were on, and nothing is written to `localStorage` or `sessionStorage` before that. Every string in a hit goes through the same scrubbing as console, network and error text; click text of a masked element is empty; link targets of `mailto:` and `tel:` are never sent.
+
+Flags: when the config says `flags: true` the SDK posts to `/i/v1/flags` after the config arrives, after every `identify()` and after `optIn()`. Answers are kept in `localStorage` (`kimmi.flags`) where storage is allowed, so the next page answers before the network does. The first read of a flag on a page, once the server has answered, is tracked as `$flag` with `{ flag, variant }`.
 
 Script tag: `<script src="{host}/kimmi.js" data-key="km_pub_..." defer></script>` auto-inits and exposes `window.kimmi`. Flush every 2 s and on `visibilitychange`/`pagehide` (beacon). Session id and seq live in `sessionStorage`; a session ends after `idleTimeoutMs` without activity or at `maxLengthMs`, and a new one starts with a fresh full snapshot.
 
@@ -324,7 +341,11 @@ ProjectSettings = { privacy: {...as in /i/v1/config, including scrubEmails and s
                     analytics: { enabled, cookieless, autoEvents, heatmaps: boolean, retentionDays: 30|90|365|730, goals: Goal[] /* at most 20 */, funnels: Funnel[] /* at most 10 */ },
                     feedback: { button: "hidden"|"bottom-right"|"bottom-left" /* default hidden */ },
                     alerts: { webhookUrl, secret: string, newErrors: boolean, errorSpike, rageSpike: number /* in an hour; 0 is off */, noTraffic, feedback, weeklyDigest: boolean },
-                    sharing: { enabled: boolean } }
+                    sharing: { enabled: boolean },
+                    flags: Flag[] /* at most 100; a PATCH replaces the whole list */ }
+Flag = { key /* lowercase letters, digits, - and _ */, description, enabled: boolean, rollout: 0..100,
+         conditions: { prop, op: "is"|"is_not"|"contains"|"starts_with"|"ends_with", value }[] /* at most 10, all must match */,
+         variants: { key, weight }[] /* none, or 2 to 10 whose weights add up to 100 */ }
 Step = { kind: "page"|"event", value: string }   // a path, or a prefix ending in *; or a tracked event's name
 Goal = Step & { id, name }                        // send id "" for a new one
 Funnel = { id, name, steps: Step[] /* 2 to 6 */ }
@@ -370,6 +391,7 @@ All under `/projects/{id}`, for viewers and above. `days` is `1`, `7` (default),
 |---|---|
 | `GET /analytics?days=&goal=` + visit filters | `Traffic` |
 | `GET /events?days=` | `{ name, count, visits, value }[]` tracked events |
+| `GET /event?name=&prop=&days=` | `EventDetail`: one tracked event, per day and split by one property |
 | `GET /errors?days=` | `ErrorGroup[]` most visits affected first |
 | `GET /errors/{fingerprint}?days=` | `{ group: ErrorGroup, occurrences: Occurrence[] /* latest 50 */ }` or 404 |
 | `GET /friction?days=` | `{ pages: { path, visits, rage, dead, errors }[], elements: { kind: "rage"|"dead", path, selector, label, count, visits, visitId, ts }[] }` |
@@ -389,8 +411,11 @@ Traffic = { totals: Totals, previous: Totals, days: { date, visitors, visits, pa
             pages: { path, views, visitors, avgTimeMs, exits, scroll }[] /* top 20 */,
             goals: (Goal & { conversions })[], goalSources: { name, count }[] /* for ?goal= */ }
 Totals = { visitors, visits, pageviews, bounces, avgDurationMs, newVisitors, returning }
+EventDetail = { name, count, visits, value, days: { date, count, visits, value }[], props: string[] /* property names seen, most common first */,
+                prop, values: { value, count, visits, sum }[] /* top 50 of ?prop=; "(none)" where it is missing */, truncated: boolean /* over 200,000 occurrences */ }
 ErrorGroup = { fingerprint, message, source, count, visits, firstSeen, lastSeen, path }
-Occurrence = { visitId, ts, path, label, props, browser, os, release, recorded, startedAt }   // recorded: recording visitId exists; open it at ts - startedAt
+Occurrence = { visitId, ts, path, label, props, browser, os, release, recorded, startedAt, frames: Frame[] }
+Frame = { raw, function, file, line, column, mapped: boolean, source, sourceLine, sourceColumn, code?: { n, text }[] }   // see Source maps   // recorded: recording visitId exists; open it at ts - startedAt
 Heatmap = { clicks, cells: { x /* percent of the page width */, y /* steps of 10 px */, n }[], elements: { selector, label, count }[],
             views, scroll: number[10] /* views that reached 10% ... 100% */, height, width, snapshot: { recordingId, ts, startedAt } | null }
 ```
@@ -399,6 +424,35 @@ Heatmap = { clicks, cells: { x /* percent of the page width */, y /* steps of 10
 - A funnel counts visits that did its steps in order within the window; one event advances at most one step.
 - Heatmap device classes go by viewport width: Mobile under 768, Tablet under 1024, Desktop from there. `snapshot` names a recording that shows the page, already masked in the browser, to draw under the map.
 - Cohorts and the active counts leave out cookieless visitors, who get a new identity every day.
+
+### Events from a backend
+
+`POST /projects/{id}/events` (member, `write` token) takes `{ events: ServerEvent[] }` (1 to 500) or one `ServerEvent`, and answers `202 { accepted }`. `403` while analytics is off.
+
+```ts
+ServerEvent = { name, userId?, anonymousId?, visitId?, props?: object /* at most 4 KB */, value?: number, timestamp?: number /* ms; older than a day counts as now */, path? }
+```
+
+Each event says who did it: `userId` is the id the site gives `kimmi.identify`, `anonymousId` and `visitId` come from `kimmi.getAnonymousId()` and `kimmi.getVisitId()`. It becomes a `track` event like the browser's: without `value`, a `value` or `revenue` number in `props` is summed. With a `visitId` it joins that visit; otherwise the visit that person had data in during the last 30 minutes, so a funnel can end on a backend event. With no visit to join it is kept in a visit of its own with `device: "Server"`, which is nobody's visit to the site: it is left out of visits, visitors, bounces and every traffic breakdown, and only its events are counted.
+
+### Exports
+
+`GET /projects/{id}/export/visits.csv`, `/export/events.csv` and `/export/visitors.csv` (member) stream CSV with a header row. `?days=` is the window (7 by default, at most 730); visitors are everyone. Events leave out clicks, page leaves and web vitals. A cell that a spreadsheet would run as a formula starts with `'`.
+
+### Source maps
+
+| Method and path | Returns |
+|---|---|
+| `GET /projects/{id}/sourcemaps` | `{ id, release, name, sizeBytes, createdAt }[]` newest first |
+| `POST /projects/{id}/sourcemaps?release=&name=` body: the map (at most 64 MB) | `201` the stored map (member, `write` token); the same `release` and `name` replaces it; `400` when the body is not a source map |
+| `DELETE /projects/{id}/sourcemaps/{sid}` | 204 (admin) |
+| `DELETE /projects/{id}/sourcemaps?release=` | `{ deleted }` (admin) |
+
+`name` is the path of the JavaScript file as stack traces show it (`assets/app-4f2a.js`; a leading `/` and a trailing `.map` are dropped). `GET /errors/{fingerprint}` reads each occurrence's stack frame by frame (Chrome, Firefox and Safari formats). A frame is mapped by the map whose `name` shares the most path segments, from the end, with the frame's file; a map of the occurrence's `release` wins, then the newest. A mapped frame carries `source`, `sourceLine`, `sourceColumn` (both from 1), the 3 lines of source around it when the map holds `sourcesContent`, and the function's original name, which a map gives at the call site of the frame below. Maps are stored gzipped in the database, are read only by the API, and are never sent to a browser or a public link. Grouping is unchanged: fingerprints are made from the stack as shipped.
+
+### Flags for a backend
+
+`POST /projects/{id}/flags/evaluate` (`write` token) with `{ id, traits }` answers `{ flags }` exactly as `/i/v1/flags` does for the same person.
 
 ### Notes, public links, feedback, alerts
 
@@ -444,7 +498,15 @@ Heatmap = { clicks, cells: { x /* percent of the page width */, y /* steps of 10
 |---|---|
 | `GET /storage` | `{ totalBytes, recordings, projects: { id, name, platform, bytes, recordings, retentionDays }[], ages: { label, bytes, expiringBytes }[], nextCleanupFreesBytes }` |
 | `POST /storage/cleanup` | `{ freedBytes, deleted }` runs retention now |
+| `GET /instance/geo` | `GeoStatus` |
+| `PUT /instance/geo` body `{ level: "off"|"country"|"city" }` | `GeoStatus` (admin); the download runs after the answer |
 | `GET /instance` | `{ version, commit, startedAt, roles: string[], database: { driver, version }, storage: { driver, location }, publicUrl, health: { name, status: "healthy"|"degraded"|"down", detail }[] }` |
+
+### Visitor location
+
+`GeoStatus = { level, loaded: "off"|"country"|"city", release: "2026-11", sizeBytes, downloading: boolean, error, checkedAt }`: `level` is what the instance chose, `loaded` what this node answers from.
+
+kimmi ships no IP database. With `level` off (the default) a visitor's country and city come from the browser's time zone. Otherwise each node downloads DB-IP's free Lite database (`https://download.db-ip.com/free/dbip-{country|city}-lite-{YYYY-MM}.mmdb.gz`, CC BY 4.0, about 8 MB or 120 MB on disk) into `KIMMI_GEO_PATH`, reads it memory-mapped, and fetches the new month's file when it is published (last month's until then; a failed download is tried again an hour later and keeps what was loaded). Nodes follow the setting within a minute. The client address (see `KIMMI_TRUSTED_PROXIES`) is looked up in memory when a batch or hit arrives and is not stored for it; a loopback or private address, an address the database does not know, and a node without the file fall back to the time zone. A country database knows no city: the time zone's is kept while it lies in the same country. The licence asks for attribution: the dashboard links "IP Geolocation by DB-IP" on the instance page and under the countries it shows.
 
 ### Server behaviour the dashboard can rely on
 

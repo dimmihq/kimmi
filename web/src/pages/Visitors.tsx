@@ -1,4 +1,4 @@
-import { ArrowUpDown, Building2, ChevronLeft, ChevronRight, Repeat, Search, UsersRound } from 'lucide-react';
+import { ArrowUpDown, Building2, ChevronLeft, ChevronRight, Repeat, Search, UsersRound, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAccounts, useRetention } from '@/api/analytics';
@@ -7,7 +7,9 @@ import type { Project } from '@/api/types';
 import { ago, compact, flag } from '@/lib/format';
 import { useProjectScope } from '@/shell/AppFrame';
 import { ErrorNote, Skeleton, SkeletonRows, useDebounced } from '@/shell/states';
+import { exportHref } from '@/api/product';
 import {
+  buttonClass,
   Avatar,
   cn,
   EmptyState,
@@ -260,6 +262,12 @@ export function Visitors() {
           ) : (
             <Skeleton className="mt-1.5 h-3 w-72" />
           )
+        }
+        actions={
+          <a href={exportHref(current.id, 'visitors')} className={buttonClass()} download>
+            <Download className="size-3.5" strokeWidth={2} />
+            Export CSV
+          </a>
         }
       />
 

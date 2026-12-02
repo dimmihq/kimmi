@@ -29,6 +29,9 @@ Or with no build step:
 | `optIn()` / `optOut()` | Records consent in `localStorage`. `optOut()` stops recording and analytics at once and drops anything not yet sent. |
 | `stop()` | Sends what is buffered and stops on this page. |
 | `getSessionId()` | The session being recorded, or `null`. |
+| `getVisitId()` / `getAnonymousId()` | The visit under way and the id this browser is known by, for a backend to attach its own events to. `null` when nothing is counted, or no id may be kept yet. |
+| `flag(key)` | A feature flag for this visitor: `false`, `true`, or the key of their variant. See [Feature flags](#feature-flags). |
+| `flags()` / `onFlags(listener)` | Every flag, and a listener called whenever the server has answered. `onFlags` returns the way to stop. |
 | `track(name, props?)` | Sends a custom event. See [Analytics](#analytics). |
 | `feedback(text, { email? })` | Sends a visitor's feedback to the dashboard. |
 | `showFeedback(position?)` | Shows the feedback button, `'bottom-right'` (default) or `'bottom-left'`. |
@@ -88,6 +91,23 @@ kimmi.showFeedback();
 ```
 
 `feedback()` sends up to 2000 characters, scrubbed, and the email as given. `showFeedback()` adds a small "Feedback" button to the bottom right of the page, or the bottom left with `showFeedback('bottom-left')`. A project can also show it without code, from its Analytics settings, where it is hidden by default. Its code is a separate file, `kimmi-feedback.js`, loaded from your kimmi server on first use, so it costs nothing until then. A project can also turn the button on from the dashboard. Both need analytics to be on.
+
+## Feature flags
+
+Flags are made in the dashboard. Who gets one is decided on your kimmi server, so the rules (the emails a flag is limited to, say) never reach a browser: the SDK asks which flags this visitor gets and keeps the answers.
+
+```js
+if (kimmi.flag('new-checkout')) showNewCheckout();
+
+const variant = kimmi.flag('pricing'); // 'control' | 'annual' for a flag with variants
+
+kimmi.onFlags((flags) => render(flags)); // on the first answer, and again after identify()
+```
+
+- `flag()` answers at once. Until the server has answered it gives the last answer this browser got, or `false`: render the default and let `onFlags` switch it.
+- Conditions read what you pass to `identify(id, traits)`, so call it before a flag that depends on who the visitor is. The SDK asks again after every `identify()` and `optIn()`.
+- A partial rollout follows the person: the `identify` id when there is one, else the browser's anonymous id. Where no id may be kept (before consent, or a cookieless project) it holds for the day.
+- The first read of a flag on a page is tracked as a `$flag` event with `{ flag, variant }`, when analytics is on.
 
 ## Privacy
 

@@ -419,7 +419,7 @@ func (d *DB) deleteVisitorAnalytics(ctx context.Context, c conn, projectID, visi
 // recordings. It runs inside DeleteProject's transaction.
 func deleteProjectAnalytics(ctx context.Context, c conn, projectID string) error {
 	for _, table := range []string{"events", "visits", "feedback", "notes", "shares", "project_state", "stats_daily", "events_daily", "heat_daily",
-		"funnel_daily", "funnel_visits", "known_visitors", "cohort_weekly"} {
+		"funnel_daily", "funnel_visits", "known_visitors", "cohort_weekly", "sourcemaps"} {
 		if _, err := c.exec(ctx, "DELETE FROM "+table+" WHERE project_id = ?", projectID); err != nil {
 			return err
 		}

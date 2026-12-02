@@ -2,8 +2,10 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useMe } from './api/queries';
 import { Analytics } from './pages/Analytics';
 import { ErrorDetail } from './pages/ErrorDetail';
+import { EventDetail } from './pages/EventDetail';
 import { Errors } from './pages/Errors';
 import { Feedback } from './pages/Feedback';
+import { Flags } from './pages/Flags';
 import { Friction } from './pages/Friction';
 import { Funnels } from './pages/Funnels';
 import { Heatmaps } from './pages/Heatmaps';
@@ -24,6 +26,7 @@ import { ProjectMembers } from './pages/project-settings/Members';
 import { Privacy } from './pages/project-settings/Privacy';
 import { Retention } from './pages/project-settings/Retention';
 import { SharingSettings } from './pages/project-settings/Sharing';
+import { SourceMaps } from './pages/project-settings/SourceMaps';
 import { Recordings } from './pages/Recordings';
 import { Shared } from './pages/Shared';
 import { Signup } from './pages/Signup';
@@ -90,6 +93,7 @@ export function App() {
               <Route path="recordings/:recordingId" element={<Player />} />
               <Route element={<NeedsAnalytics />}>
                 <Route path="analytics" element={<Analytics />} />
+                <Route path="analytics/events/:name" element={<EventDetail />} />
                 <Route path="funnels" element={<Funnels />} />
                 <Route path="heatmaps" element={<Heatmaps />} />
                 <Route path="errors" element={<Errors />} />
@@ -98,6 +102,7 @@ export function App() {
                 <Route path="performance" element={<Performance />} />
                 <Route path="feedback" element={<Feedback />} />
               </Route>
+              <Route path="flags" element={<Flags />} />
               <Route path="live" element={<Live />} />
               <Route path="visitors" element={<Visitors />} />
               <Route path="visitors/:visitorId" element={<VisitorDetail />} />
@@ -109,6 +114,7 @@ export function App() {
               <Route path="settings/analytics" element={<AnalyticsSettings />} />
               <Route element={<NeedsAnalytics settings />}>
                 <Route path="settings/alerts" element={<AlertSettings />} />
+                <Route path="settings/source-maps" element={<SourceMaps />} />
               </Route>
               <Route path="settings/sharing" element={<SharingSettings />} />
               <Route path="settings/retention" element={<Retention />} />

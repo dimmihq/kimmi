@@ -58,6 +58,7 @@ func visitScope(projectID string, from, to int64, vf store.VisitFilter) *filter 
 	f := &filter{}
 	f.add("v.project_id = ?", projectID)
 	f.add("v.started_at >= ? AND v.started_at < ?", from, to)
+	f.add("v.device <> ?", store.DeviceServer)
 	visitConds(f, vf)
 	return f
 }

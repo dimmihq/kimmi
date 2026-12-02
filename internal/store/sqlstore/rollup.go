@@ -229,7 +229,17 @@ func rollUp(deltas []*visitDelta) *daily {
 				bounces--
 			}
 		}
+		// Events a backend sent with no visit to join are kept in a visit of
+		// their own, which is nobody's visit to the site: it is left out of
+		// the traffic numbers and only its events are counted.
+		server := h.Device == store.DeviceServer
+		if !isNew {
+			server = before.device == store.DeviceServer
+		}
 		for _, a := range attrs {
+			if server {
+				break
+			}
 			s := d.stat(statKey{project, day, a[0], a[1]})
 			s.pageviews += v.pageviews
 			s.bounces += bounces
@@ -242,7 +252,7 @@ func rollUp(deltas []*visitDelta) *daily {
 				}
 			}
 		}
-		if isNew && strings.HasPrefix(visitor, "a:") {
+		if isNew && !server && strings.HasPrefix(visitor, "a:") {
 			known := d.stat(statKey{project, day, dimKnown, ""})
 			known.hashes = append(known.hashes, hash)
 			d.known = append(d.known, knownVisit{project, visitor, weekOf(day)})
@@ -250,7 +260,7 @@ func rollUp(deltas []*visitDelta) *daily {
 		for _, f := range h.Funnels {
 			d.advance(v, f, project, day)
 		}
-		if isNew && v.returning {
+		if isNew && v.returning && !server {
 			s := d.stat(statKey{project, day, dimReturning, ""})
 			s.visits++
 			s.hashes = append(s.hashes, hash)

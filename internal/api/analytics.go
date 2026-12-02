@@ -155,7 +155,7 @@ func (a *API) errorGroups(w http.ResponseWriter, r *http.Request, _ *principal, 
 
 func (a *API) errorGroup(w http.ResponseWriter, r *http.Request, _ *principal, proj store.Project) {
 	g, occurrences, err := a.Store.ErrorGroup(r.Context(), analyticsQuery(r, proj), r.PathValue("fingerprint"))
-	answer(a, w, r, map[string]any{"group": g, "occurrences": occurrences}, err)
+	answer(a, w, r, map[string]any{"group": g, "occurrences": a.occurrenceViews(r, proj.ID, occurrences)}, err)
 }
 
 func (a *API) friction(w http.ResponseWriter, r *http.Request, _ *principal, proj store.Project) {

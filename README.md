@@ -39,7 +39,8 @@
 
 - **Replay:** every session as the page the visitor saw, with console, network, rage clicks and errors on the timeline. Live too.
 - **Analytics:** visitors, sources, campaigns, goals, funnels and heatmaps. Every number opens the recordings behind it.
-- **Errors and performance:** errors grouped by kind with a recording of each, failing requests, and web vitals per page.
+- **Errors and performance:** errors grouped by kind with a recording of each, stacks mapped back to your source, failing requests, and web vitals per page.
+- **Product data:** events from the browser and from your backend, split by any property, with CSV exports. Feature flags with rollouts, targeting and variants, decided on your server.
 - **Privacy:** masking and scrubbing happen in the browser. Cookieless counting, consent and retention are settings.
 - **One binary:** server, worker and dashboard in 21 MB of Go. SQLite and a folder, or PostgreSQL and S3. MIT, nothing held back.
 
@@ -96,7 +97,26 @@ kimmi.track('signup', { plan: 'pro', value: 49 });
 kimmi.feedback('The coupon box does nothing');
 ```
 
-Analytics is off until you turn it on in the project's settings. The recorder is also a typed package, `@kimmi/browser`, in [`sdk/browser`](sdk/browser); React and Next.js examples are in [`examples`](examples).
+Ask for a feature flag, and send what only your backend knows:
+
+```js
+if (kimmi.flag('new-checkout')) showNewCheckout();
+```
+
+```js
+import { Kimmi } from '@kimmi/node';
+
+const kimmi = new Kimmi({ host: 'https://kimmi.example.com', token: 'km_sec_...', project: '<project id>' });
+kimmi.track({ userId: 'user-42', name: 'subscription_paid', props: { plan: 'pro' }, value: 49 });
+```
+
+Upload a build's source maps so error stacks read as your code:
+
+```bash
+npx -p @kimmi/node kimmi-sourcemaps upload ./dist --release v1.4.0
+```
+
+Analytics is off until you turn it on in the project's settings. The recorder is also a typed package, `@kimmi/browser`, in [`sdk/browser`](sdk/browser); the server package is [`sdk/node`](sdk/node); React and Next.js examples are in [`examples`](examples).
 
 ## Configure
 
@@ -110,6 +130,9 @@ Everything is an environment variable.
 | `KIMMI_STORAGE` | `local` | `local` or `s3` |
 | `KIMMI_ROLES` | `all` | `ingest`, `api`, `worker`: run them on separate nodes to scale |
 | `KIMMI_SIGNUPS` | `open` | `closed` makes it invitation only |
+| `KIMMI_TRUSTED_PROXIES` | none | Your reverse proxy's addresses, so kimmi sees the visitor's |
+
+Countries come from the browser's time zone. For better, turn on address lookup under Settings, Instance: the server then downloads [DB-IP](https://db-ip.com)'s free database for itself (8 MB for countries), and no address is stored.
 
 The full list, the data model, the ingest protocol and the API are in [`docs/contract.md`](docs/contract.md).
 
