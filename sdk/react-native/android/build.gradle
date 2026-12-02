@@ -1,0 +1,49 @@
+// The Android half of @dimmi/kimmi-react-native. React Native's autolinking adds this project to the app.
+buildscript {
+  ext.kimmiKotlinVersion = rootProject.ext.has("kotlinVersion") ? rootProject.ext.get("kotlinVersion") : "2.1.20"
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    if (project == rootProject) {
+      classpath "com.android.tools.build:gradle:8.7.3"
+      classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kimmiKotlinVersion"
+    }
+  }
+}
+
+apply plugin: "com.android.library"
+apply plugin: "org.jetbrains.kotlin.android"
+
+def safeExt(name, fallback) {
+  rootProject.ext.has(name) ? rootProject.ext.get(name) : fallback
+}
+
+android {
+  namespace "com.dimmi.kimmi"
+  compileSdkVersion safeExt("compileSdkVersion", 35)
+
+  defaultConfig {
+    // PixelCopy of a window, which takes the frames, came with Android 8.
+    minSdkVersion safeExt("minSdkVersion", 26)
+    targetSdkVersion safeExt("targetSdkVersion", 35)
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+  kotlinOptions {
+    jvmTarget = "17"
+  }
+}
+
+repositories {
+  google()
+  mavenCentral()
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+}

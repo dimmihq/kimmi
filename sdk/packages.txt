@@ -3,3 +3,4 @@
 sdk/browser
 sdk/react
 sdk/node
+sdk/react-native
