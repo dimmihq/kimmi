@@ -18,6 +18,8 @@ const IMAGE = 6;
 /** A touch that ends this close to where it began, this soon, is a tap. */
 const TAP_PX = 12;
 const TAP_MS = 600;
+/** A frame becomes a page of its own this often. */
+const FRAMES_PER_PAGE = 60;
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
@@ -74,6 +76,13 @@ export function forPlayer(events: readonly RawEvent[]): readonly RawEvent[] {
   const out: RawEvent[] = [];
   let width = 0;
   let height = 0;
+  let href = '';
+  // rrweb takes a Meta event as the start of a page and waits for its full snapshot, and it seeks by
+  // starting from the last one. So a frame is drawn as a page of its own (Meta, then full snapshot)
+  // whenever the app says the window is new (a launch, a session picked up again), when the window
+  // changes size, and every so often, so that a seek has little to play through.
+  let fresh = true;
+  let since = 0;
   let drawn = false;
   let down: { x: number; y: number; t: number } | null = null;
 
@@ -86,7 +95,8 @@ export function forPlayer(events: readonly RawEvent[]): readonly RawEvent[] {
       const data = record(event.data);
       width = number(data.width) || width;
       height = number(data.height) || height;
-      out.push(event);
+      href = text(data.href) || href;
+      fresh = true;
       continue;
     }
 
@@ -94,16 +104,16 @@ export function forPlayer(events: readonly RawEvent[]): readonly RawEvent[] {
       const w = number(payload.w);
       const h = number(payload.h);
       const src = source(text(payload.format), text(payload.data));
-      if (!drawn || w !== width || h !== height) {
-        // The first frame, or the window changed size (a rotation): a page of its own.
-        if (drawn || !width || !height) {
-          out.push({ type: EVENT.Meta, timestamp: at, data: { href: '', width: w, height: h } });
-        }
+      if (fresh || w !== width || h !== height || since >= FRAMES_PER_PAGE) {
         width = w;
         height = h;
+        fresh = false;
+        since = 0;
         drawn = true;
+        out.push({ type: EVENT.Meta, timestamp: at, data: { href, width: w, height: h } });
         out.push({ type: EVENT.FullSnapshot, timestamp: at, data: { node: page(src, w, h), initialOffset: { left: 0, top: 0 } } });
       } else {
+        since++;
         out.push({
           type: EVENT.Incremental,
           timestamp: at,
