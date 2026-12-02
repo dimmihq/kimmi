@@ -143,6 +143,30 @@ describe('client', () => {
     expect(rrweb.state.starts).toBe(1);
   });
 
+  it('start() records again after stop(), and listeners hear each change of session', async () => {
+    mockServer(baseConfig());
+    client = new Kimmi();
+    const seen: Array<string | null> = [];
+    const off = client.onSessionChange((id) => seen.push(id));
+    client.start();
+    expect(seen, 'before init there is nothing to start').toEqual([]);
+    client.init({ key: 'km_pub_test', host: 'http://kimmi.test/' });
+    await settle(0);
+    const first = client.getSessionId();
+    expect(first).not.toBeNull();
+    expect(client.getSessionUrl()).toBe(`http://kimmi.test/r/${first}`);
+    client.stop();
+    expect(client.getSessionId()).toBeNull();
+    expect(client.getSessionUrl()).toBeNull();
+    client.start();
+    expect(client.getSessionId()).toBe(first);
+    client.start();
+    expect(rrweb.state.starts, 'a second start() while recording does nothing').toBe(2);
+    off();
+    client.stop();
+    expect(seen).toEqual([first, null, first]);
+  });
+
   it('records nothing when the server says recording is off', async () => {
     const { batches } = await startClient({ ...baseConfig(), recording: false });
     await settle(5000);

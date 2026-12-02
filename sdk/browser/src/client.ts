@@ -105,6 +105,8 @@ export class Kimmi {
   private identity: Identity | undefined;
 
   private running = false;
+  private sessionListeners = new Set<(sessionId: string | null) => void>();
+  private announced: string | null = null;
   private recording = false;
   private stopRecording: (() => void) | null = null;
   private snapshotReady = false;
@@ -164,7 +166,7 @@ export class Kimmi {
           this.config = config;
           this.preparePrivacy(config);
           this.saveIdentity();
-          this.start();
+          this.begin();
           this.startAnalytics();
           this.loadFlags();
         } else this.earlyTracks = null;
@@ -313,7 +315,7 @@ export class Kimmi {
   optIn(): void {
     writeStorage('localStorage', CONSENT_KEY, 'granted');
     this.saveIdentity();
-    this.start();
+    this.begin();
     this.startAnalytics();
     this.loadFlags();
   }
@@ -329,11 +331,43 @@ export class Kimmi {
     this.shutdown(true);
   }
 
+  /** Records again after `stop()`, under the same rules as the first start: consent, sampling and URL rules. */
+  start(): void {
+    if (!this.config) return;
+    this.begin();
+    this.startAnalytics();
+  }
+
   getSessionId(): string | null {
     return this.running && this.session ? this.session.id : null;
   }
 
-  private start(): void {
+  /** Where the session being recorded opens in the dashboard, or null when nothing is recorded. */
+  getSessionUrl(): string | null {
+    const id = this.getSessionId();
+    return id && this.options ? `${this.options.host}/r/${id}` : null;
+  }
+
+  /** Calls `listener` whenever the recorded session starts, ends or is replaced. Returns how to stop listening. */
+  onSessionChange(listener: (sessionId: string | null) => void): () => void {
+    this.sessionListeners.add(listener);
+    return () => this.sessionListeners.delete(listener);
+  }
+
+  private announce(): void {
+    const id = this.getSessionId();
+    if (id === this.announced) return;
+    this.announced = id;
+    for (const listener of [...this.sessionListeners]) {
+      try {
+        listener(id);
+      } catch {
+        // a listener's own failure is not the recorder's
+      }
+    }
+  }
+
+  private begin(): void {
     const config = this.config;
     if (!config?.recording || this.running) return;
     const consent = this.consent();
@@ -352,6 +386,7 @@ export class Kimmi {
     this.installCapture(true);
     this.installListeners(config);
     if (urlAllowed(config.capture.urlRules, location.href)) this.startRecorder();
+    this.announce();
   }
 
   /**
@@ -716,10 +751,12 @@ export class Kimmi {
     }
     if (!urlAllowed(config.capture.urlRules, location.href)) {
       this.stopRecorder();
+      this.announce();
       return;
     }
     this.stopRecorder();
     this.startRecorder();
+    this.announce();
   }
 
   private onHidden(): void {
@@ -841,5 +878,6 @@ export class Kimmi {
     for (const teardown of this.teardowns.splice(0)) teardown();
     this.running = false;
     this.idle = false;
+    this.announce();
   }
 }

@@ -28,10 +28,13 @@ Or with no build step:
 | `identify(id, traits?)` | Attaches a user to this visitor and later sessions. Sent as given, never scrubbed. |
 | `optIn()` / `optOut()` | Records consent in `localStorage`. `optOut()` stops recording and analytics at once and drops anything not yet sent. |
 | `stop()` | Sends what is buffered and stops on this page. |
+| `start()` | Records again after `stop()`, under the same rules as the first start. |
 | `getSessionId()` | The session being recorded, or `null`. |
 | `getVisitId()` / `getAnonymousId()` | The visit under way and the id this browser is known by, for a backend to attach its own events to. `null` when nothing is counted, or no id may be kept yet. |
 | `flag(key)` | A feature flag for this visitor: `false`, `true`, or the key of their variant. See [Feature flags](#feature-flags). |
 | `flags()` / `onFlags(listener)` | Every flag, and a listener called whenever the server has answered. `onFlags` returns the way to stop. |
+| `getSessionUrl()` | Where that session opens in your dashboard, or `null`. Put it on a support ticket or an error report. |
+| `onSessionChange(listener)` | Calls `listener(sessionId)` when recording starts, stops or moves to a new session. Returns how to stop listening. |
 | `track(name, props?)` | Sends a custom event. See [Analytics](#analytics). |
 | `feedback(text, { email? })` | Sends a visitor's feedback to the dashboard. |
 | `showFeedback(position?)` | Shows the feedback button, `'bottom-right'` (default) or `'bottom-left'`. |
