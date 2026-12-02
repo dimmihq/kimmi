@@ -1,5 +1,5 @@
 import { Kimmi } from './client';
-import type { FeedbackOptions, InitOptions, Traits } from './types';
+import type { FeedbackOptions, FlagValue, InitOptions, Traits } from './types';
 import { safe } from './util';
 
 let instance: Kimmi | null = null;
@@ -34,6 +34,54 @@ export const feedback = safe((text: string, options?: FeedbackOptions): void => 
 /** Loads the feedback button and shows it. */
 export const showFeedback = safe((): void => client()?.showFeedback());
 
+/**
+ * What a feature flag is for this visitor: `false`, `true`, or the key of the variant they are in.
+ * Until the server has answered it is the last answer this browser got, or `false`.
+ */
+export function flag(key: string): FlagValue {
+  try {
+    return client()?.flag(key) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/** Every flag of the project for this visitor. */
+export function flags(): Record<string, FlagValue> {
+  try {
+    return client()?.flags() ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** Calls `listener` whenever the server has answered about this visitor's flags. Returns the way to stop. */
+export function onFlags(listener: (flags: Record<string, FlagValue>) => void): () => void {
+  try {
+    return client()?.onFlags(listener) ?? (() => undefined);
+  } catch {
+    return () => undefined;
+  }
+}
+
+/** The id of the visit under way, for a backend to attach its own events to; null when nothing is counted. */
+export function getVisitId(): string | null {
+  try {
+    return client()?.getVisitId() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The id this browser is known by; null where none may be kept (no consent yet, or a cookieless project). */
+export function getAnonymousId(): string | null {
+  try {
+    return client()?.getAnonymousId() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** The id of the session being recorded, or null when nothing is recorded. */
 export function getSessionId(): string | null {
   try {
@@ -50,12 +98,19 @@ export interface KimmiApi {
   optOut(): void;
   stop(): void;
   getSessionId(): string | null;
+  getVisitId(): string | null;
+  getAnonymousId(): string | null;
+  flag(key: string): FlagValue;
+  flags(): Record<string, FlagValue>;
+  onFlags(listener: (flags: Record<string, FlagValue>) => void): () => void;
   track(name: string, props?: Record<string, unknown>): void;
   feedback(text: string, options?: FeedbackOptions): void;
   showFeedback(): void;
 }
 
-const kimmi: KimmiApi = { init, identify, optIn, optOut, stop, getSessionId, track, feedback, showFeedback };
+const kimmi: KimmiApi = {
+  init, identify, optIn, optOut, stop, getSessionId, getVisitId, getAnonymousId, flag, flags, onFlags, track, feedback, showFeedback,
+};
 
 export default kimmi;
 export type {
@@ -67,6 +122,7 @@ export type {
   CustomTag,
   FeedbackConfig,
   FeedbackOptions,
+  FlagValue,
   Hit,
   HitEvent,
   Identity,

@@ -41,6 +41,7 @@ export function normalizeConfig(raw: unknown): RemoteConfig {
     // A server from before analytics sends neither object: every switch in them then reads as off.
     analytics: value.analytics || ({} as AnalyticsConfig),
     feedback: value.feedback || ({} as FeedbackConfig),
+    flags: value.flags === true,
   };
 }
 

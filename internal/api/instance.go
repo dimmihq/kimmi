@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dimmihq/kimmi/internal/config"
+	"github.com/dimmihq/kimmi/internal/geo"
 )
 
 func (a *API) storage(w http.ResponseWriter, r *http.Request, p *principal) {
@@ -111,4 +112,30 @@ func (a *API) instance(w http.ResponseWriter, r *http.Request, _ *principal) {
 		"storage":   map[string]string{"driver": a.Blob.Driver(), "location": a.Blob.Location()},
 		"publicUrl": a.Config.PublicURL, "health": a.health(r.Context()),
 	})
+}
+
+func (a *API) geoStatus(w http.ResponseWriter, _ *http.Request, _ *principal) {
+	writeJSON(w, http.StatusOK, a.Geo.Status())
+}
+
+// setGeo turns the IP database on or off for the instance. The download
+// runs after the answer; the status route says how it went.
+func (a *API) setGeo(w http.ResponseWriter, r *http.Request, _ *principal) {
+	var in struct {
+		Level string `json:"level"`
+	}
+	if err := decode(r, &in); err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	if in.Level != geo.LevelOff && in.Level != geo.LevelCountry && in.Level != geo.LevelCity {
+		a.fail(w, r, invalid("Choose off, country or city", map[string]string{"level": "Must be off, country or city"}))
+		return
+	}
+	if err := a.Geo.SetLevel(r.Context(), in.Level); err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	a.background.Go(func() { a.Geo.Sync(context.WithoutCancel(r.Context())) })
+	writeJSON(w, http.StatusOK, a.Geo.Status())
 }

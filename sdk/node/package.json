@@ -1,0 +1,28 @@
+{
+  "name": "@kimmi/node",
+  "version": "0.1.0",
+  "description": "Server SDK for kimmi: events from your backend, feature flags and source map uploads",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "bin": {
+    "kimmi-sourcemaps": "./bin/kimmi-sourcemaps.js"
+  },
+  "files": [
+    "src",
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

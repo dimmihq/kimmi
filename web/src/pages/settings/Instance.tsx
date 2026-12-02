@@ -1,19 +1,23 @@
 import { Copy, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useInstance } from '@/api/settings';
+import { type GeoLevel, useGeo, useSetGeo } from '@/api/product';
+import { useMe } from '@/api/queries';
+import { canManage, useInstance } from '@/api/settings';
 import type { Instance as InstanceInfo } from '@/api/types';
-import { ago } from '@/lib/format';
+import { ago, bytes } from '@/lib/format';
 import {
   Button,
   IconButton,
+  type Option,
   Page,
+  Select,
   SettingRow,
   SettingSection,
   SettingsHeader,
   Tag,
   toast,
 } from '@/ui';
-import { ControlSkeleton, InlineError, Loaded, Skeleton } from './parts';
+import { ControlSkeleton, failed, InlineError, Loaded, Skeleton } from './parts';
 
 const DATABASE: Record<string, string> = { postgres: 'PostgreSQL', sqlite: 'SQLite' };
 const STORAGE: Record<string, string> = { s3: 'S3-compatible', local: 'Local disk' };
@@ -47,6 +51,88 @@ function Value({ children, mono }: { children: ReactNode; mono?: boolean }) {
   );
 }
 
+const GEO: Option<GeoLevel>[] = [
+  { value: 'off', label: 'Off: by time zone' },
+  { value: 'country', label: 'Country (8 MB)' },
+  { value: 'city', label: 'Country and city (120 MB)' },
+];
+
+/** "November 2026" from "2026-11". */
+const monthName = (release: string) =>
+  new Date(`${release}-01T00:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** Where visitors are: from their time zone, or from an IP database this server downloads for itself. */
+function Location() {
+  const isAdmin = canManage(useMe().data?.user.role);
+  const geo = useGeo();
+  const setGeo = useSetGeo();
+  const status = geo.data;
+  return (
+    <SettingSection
+      title="Visitor location"
+      description="kimmi ships no IP database. Off, a visitor's country comes from their browser's time zone. On, this server downloads DB-IP's free database once a month and looks addresses up in memory; no address is stored for it or sent anywhere."
+    >
+      <SettingRow
+        title="Look up addresses"
+        description={
+          <>
+            Applies to new visits, on every project. Behind a reverse proxy, set{' '}
+            <span className="font-mono text-mono">KIMMI_TRUSTED_PROXIES</span> so kimmi sees the visitor's address.{' '}
+            <a href="https://db-ip.com" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">
+              IP Geolocation by DB-IP
+            </a>
+            , under CC BY 4.0.
+          </>
+        }
+      >
+        <Loaded value={status}>
+          {(current) => (
+            <Select
+              block
+              label="Look up addresses"
+              value={current.level}
+              onChange={(level) => {
+                if (!isAdmin) return toast('Only owners and admins can change this');
+                setGeo.mutate(level, {
+                  onSuccess: () => toast(level === 'off' ? 'Turned off' : 'Downloading the database'),
+                  onError: failed,
+                });
+              }}
+              options={GEO}
+            />
+          )}
+        </Loaded>
+      </SettingRow>
+      <SettingRow title="Database" description="What this server answers from right now.">
+        <Loaded value={status}>
+          {(current) => (
+            <div className="flex items-center justify-between gap-3">
+              <span className="tabular text-value text-fg-muted">
+                {current.downloading
+                  ? 'Downloading from db-ip.com'
+                  : current.loaded === 'off'
+                    ? current.error || 'None: countries come from time zones'
+                    : `${current.loaded === 'city' ? 'City' : 'Country'} · ${monthName(current.release)} · ${bytes(current.sizeBytes)}`}
+              </span>
+              {current.downloading ? (
+                <Tag tone="info" dot>
+                  Downloading
+                </Tag>
+              ) : current.loaded !== 'off' ? (
+                <Tag tone={current.error ? 'warning' : 'brand'}>{current.error ? 'Out of date' : 'Loaded'}</Tag>
+              ) : current.error ? (
+                <Tag tone="danger">Failed</Tag>
+              ) : (
+                <Tag>Off</Tag>
+              )}
+            </div>
+          )}
+        </Loaded>
+      </SettingRow>
+    </SettingSection>
+  );
+}
+
 export function Instance() {
   const instance = useInstance();
   const info = instance.data;
@@ -55,7 +141,7 @@ export function Instance() {
     <Page>
       <SettingsHeader
         title="Instance"
-        description="What this kimmi server runs and how it is doing. Nothing here can be changed."
+        description="What this kimmi server runs and how it is doing."
         actions={
           <Button icon={RefreshCw} onClick={() => toast('kimmi is up to date')}>
             Check for updates
@@ -131,6 +217,8 @@ export function Instance() {
               </Loaded>
             </SettingRow>
           </SettingSection>
+
+          <Location />
 
           <SettingSection
             title="Health"

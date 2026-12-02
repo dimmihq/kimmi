@@ -118,12 +118,28 @@ export interface Occurrence {
   label: string;
   /** JSON text: `{ "source": ..., "stack": ... }` for an error. */
   props: string;
+  /** The stack read frame by frame; empty when the browser sent none. */
+  frames?: StackFrame[];
   browser: string;
   os: string;
   release: string;
   /** A recording with id `visitId` exists; open it at `ts - startedAt`. */
   recorded: boolean;
   startedAt: number;
+}
+
+/** One line of an error's stack, mapped back to source where a source map covers it. */
+export interface StackFrame {
+  raw: string;
+  function: string;
+  file: string;
+  line: number;
+  column: number;
+  mapped: boolean;
+  source: string;
+  sourceLine: number;
+  sourceColumn: number;
+  code?: { n: number; text: string }[];
 }
 
 export interface ErrorDetail {

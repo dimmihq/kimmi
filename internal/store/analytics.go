@@ -73,6 +73,31 @@ type Analytics interface {
 	SetFeedbackSeen(ctx context.Context, projectID, id string, seen bool) error
 	DeleteFeedback(ctx context.Context, projectID, id string) error
 
+	// LatestVisit is the id of the visitor's visit that had data since a
+	// time ("" when there is none).
+	LatestVisit(ctx context.Context, projectID, visitorKey string, since int64) (string, error)
+	// VisitorKeyOf is the visitor key of the person a site identified with
+	// this id ("" when nobody was).
+	VisitorKeyOf(ctx context.Context, projectID, externalID string) (string, error)
+	// EventDetail is one tracked event over the window: its days, the
+	// properties it carries and, for prop, how often each value occurs.
+	EventDetail(ctx context.Context, q AnalyticsQuery, name, prop string) (EventDetail, error)
+	// ExportVisits and ExportEvents call fn with every visit that started,
+	// or event that happened, in from..to, oldest first.
+	ExportVisits(ctx context.Context, projectID string, from, to int64, fn func(ExportVisit) error) error
+	ExportEvents(ctx context.Context, projectID string, from, to int64, fn func(ExportEvent) error) error
+
+	// PutSourceMap stores a map, replacing the one with its release and name.
+	PutSourceMap(ctx context.Context, m SourceMap, data []byte) error
+	ListSourceMaps(ctx context.Context, projectID string) ([]SourceMap, error)
+	// FindSourceMaps lists the maps of files with this base name.
+	FindSourceMaps(ctx context.Context, projectID, base string) ([]SourceMap, error)
+	// SourceMapData returns a stored map as it was put.
+	SourceMapData(ctx context.Context, projectID, id string) ([]byte, error)
+	DeleteSourceMap(ctx context.Context, projectID, id string) error
+	// DeleteSourceMaps removes a release's maps and says how many went.
+	DeleteSourceMaps(ctx context.Context, projectID, release string) (int, error)
+
 	// GetState reads a small named value of a project ("" when unset).
 	GetState(ctx context.Context, projectID, name string) (string, error)
 	SetState(ctx context.Context, projectID, name, value string, at int64) error
@@ -472,4 +497,75 @@ type FeedbackPage struct {
 	Items  []Feedback `json:"items"`
 	Total  int        `json:"total"`
 	Unseen int        `json:"unseen"`
+}
+
+// DeviceServer is the device of a visit that holds events a backend sent
+// when the person had no visit to join. Such a visit is not traffic.
+const DeviceServer = "Server"
+
+// EventDetail is one tracked event over a window.
+type EventDetail struct {
+	Name   string     `json:"name"`
+	Count  int        `json:"count"`
+	Visits int        `json:"visits"`
+	Value  float64    `json:"value"`
+	Days   []EventDay `json:"days"`
+	// Props are the property names seen on the event, most common first.
+	Props []string `json:"props"`
+	// Prop is the property Values splits by ("" for none).
+	Prop   string      `json:"prop"`
+	Values []PropValue `json:"values"`
+	// Truncated says the window holds more occurrences than were read.
+	Truncated bool `json:"truncated"`
+}
+
+// EventDay is one day of an event.
+type EventDay struct {
+	Date   string  `json:"date"`
+	Count  int     `json:"count"`
+	Visits int     `json:"visits"`
+	Value  float64 `json:"value"`
+}
+
+// PropValue is one value of a property. An event without the property is
+// counted under "(none)".
+type PropValue struct {
+	Value  string  `json:"value"`
+	Count  int     `json:"count"`
+	Visits int     `json:"visits"`
+	Sum    float64 `json:"sum"`
+}
+
+// ExportVisit is one row of the visits export.
+type ExportVisit struct {
+	ID, VisitorKey                                       string
+	StartedAt, LastAt, EngagedMs                         int64
+	Pageviews, Actions                                   int
+	EntryPath, ExitPath                                  string
+	Referrer, Channel, UTMSource, UTMMedium, UTMCampaign string
+	CountryCode, Device, Browser, OS, Language, Release  string
+	Returning                                            bool
+}
+
+// ExportEvent is one row of the events export.
+type ExportEvent struct {
+	Ts                             int64
+	Kind, Name, Path, Label        string
+	Value                          float64
+	Props                          string
+	VisitID, VisitorKey            string
+	CountryCode, Device, Browser   string
+	OS, Referrer, Channel, Release string
+}
+
+// SourceMap describes a stored source map: Name is the path of the
+// JavaScript file it belongs to, as it appears in stack traces.
+type SourceMap struct {
+	ID        string `json:"id"`
+	OrgID     string `json:"-"`
+	ProjectID string `json:"-"`
+	Release   string `json:"release"`
+	Name      string `json:"name"`
+	SizeBytes int64  `json:"sizeBytes"`
+	CreatedAt int64  `json:"createdAt"`
 }

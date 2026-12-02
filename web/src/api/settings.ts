@@ -358,7 +358,10 @@ export function useProjectSettings(projectId: string) {
 }
 
 /** Part of the settings: the server deep-merges it into what it has. */
-export type SettingsPatch = { [K in keyof ProjectSettings]?: Partial<ProjectSettings[K]> };
+export type SettingsPatch = { [K in Exclude<keyof ProjectSettings, 'flags'>]?: Partial<ProjectSettings[K]> } & {
+  /** The whole list: a list is replaced, not merged. */
+  flags?: ProjectSettings['flags'];
+};
 
 const mergeSettings = (current: ProjectSettings, patch: SettingsPatch): ProjectSettings => ({
   privacy: { ...current.privacy, ...patch.privacy },
@@ -368,6 +371,7 @@ const mergeSettings = (current: ProjectSettings, patch: SettingsPatch): ProjectS
   feedback: { ...current.feedback, ...patch.feedback },
   alerts: { ...current.alerts, ...patch.alerts },
   sharing: { ...current.sharing, ...patch.sharing },
+  flags: patch.flags ?? current.flags,
 });
 
 export function useUpdateProjectSettings(projectId: string) {

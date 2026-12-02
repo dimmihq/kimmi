@@ -15,6 +15,7 @@ import type {
   CustomEventPayloads,
   CustomTag,
   FeedbackOptions,
+  FlagValue,
   Identity,
   InitOptions,
   RecordedEvent,
@@ -38,6 +39,7 @@ const EARLY_TRACK_LIMIT = 50;
 const CONSENT_KEY = 'kimmi.consent';
 const IDENTITY_KEY = 'kimmi.identity';
 const HALTED_KEY = 'kimmi.halted';
+const FLAGS_KEY = 'kimmi.flags';
 
 // rrweb event and source numbers, kept local so the bundle does not pull in @rrweb/types at runtime.
 const FULL_SNAPSHOT = 2;
@@ -135,12 +137,23 @@ export class Kimmi {
   private ignoreSelector = '';
   private blockSelector = '';
   private domPrivacy: DomPrivacy | null = null;
+  // The last answer about this visitor's feature flags; from localStorage until the server has answered.
+  private flagValues: Record<string, FlagValue> = {};
+  private flagsLoaded = false;
+  private flagListeners: Array<(flags: Record<string, FlagValue>) => void> = [];
+  private flagsExposed: Record<string, FlagValue> = {};
+  private flagRequest = 0;
 
   init(options: InitOptions): void {
     if (this.options || !options?.key || !options.host) return;
     this.options = { ...options, host: options.host.replace(/\/+$/, '') };
     const nativeFetch = window.fetch.bind(window);
     this.identity ??= loadIdentity();
+    try {
+      this.flagValues = JSON.parse(readStorage('localStorage', FLAGS_KEY) || '{}') as Record<string, FlagValue>;
+    } catch {
+      // corrupt: the server's answer replaces it
+    }
     const { host, key } = this.options;
     this.transport = new Transport(this.endpoint('batch'), nativeFetch, () => this.halt());
     this.early = [];
@@ -153,6 +166,7 @@ export class Kimmi {
           this.saveIdentity();
           this.start();
           this.startAnalytics();
+          this.loadFlags();
         } else this.earlyTracks = null;
         if (!this.running) this.dropCapture();
       })
@@ -194,6 +208,75 @@ export class Kimmi {
     this.identity = { ...payload, traits: rest };
     this.saveIdentity();
     this.emitCustom('identify', payload);
+    // Who they are can change what they get.
+    this.loadFlags();
+  }
+
+  /** Whether the browser may be given an id of its own: not before consent where the project asks for it. */
+  private mayStore(): boolean {
+    const config = this.config;
+    const consent = this.consent();
+    return !!config && consent !== 'denied' && (!(config.privacy.requireConsent || config.analytics.cookieless) || consent === 'granted');
+  }
+
+  /** Asks the server which flags this visitor gets. The rules never reach the browser, only the answers. */
+  private loadFlags(): void {
+    const config = this.config;
+    if (!config || !config.recording || !config.flags) return;
+    const request = ++this.flagRequest;
+    const identity = this.identity;
+    const { id, traits, ...named } = identity || { id: '', traits: {} };
+    const body = JSON.stringify({ v: 1, anonymousId: this.mayStore() ? this.visitorId() : '', id, traits: { ...traits, ...named } });
+    this.transport!.fetchFn(this.endpoint('flags'), { method: 'POST', body, credentials: 'omit', headers: { 'Content-Type': 'text/plain' } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then(
+        safe((answer: { flags?: Record<string, FlagValue> } | null) => {
+          // An older answer never replaces a newer one (identify() right after init()).
+          if (!answer || !answer.flags || request !== this.flagRequest) return;
+          this.flagValues = answer.flags;
+          this.flagsLoaded = true;
+          if (this.mayStore()) writeStorage('localStorage', FLAGS_KEY, JSON.stringify(answer.flags));
+          this.flagListeners.slice().forEach((listener) => safe(listener)(answer.flags!));
+        }),
+      )
+      .catch(() => undefined);
+  }
+
+  /**
+   * What a flag is for this visitor: `false`, `true`, or the key of their variant. Before the server has
+   * answered it is the last answer this browser got, or `false`. The first read of a flag on a page is
+   * tracked as `$flag`, so reports can tell who saw what.
+   */
+  flag(key: string): FlagValue {
+    const value = this.flagValues[key] ?? false;
+    if (this.flagsLoaded && this.flagsExposed[key] !== value) {
+      this.flagsExposed[key] = value;
+      this.track('$flag', { flag: key, variant: String(value) });
+    }
+    return value;
+  }
+
+  flags(): Record<string, FlagValue> {
+    return { ...this.flagValues };
+  }
+
+  /** Calls `listener` with every answer of the server, and at once when one is in. Returns the way to stop. */
+  onFlags(listener: (flags: Record<string, FlagValue>) => void): () => void {
+    this.flagListeners.push(listener);
+    if (this.flagsLoaded) safe(listener)(this.flags());
+    return () => {
+      this.flagListeners = this.flagListeners.filter((kept) => kept !== listener);
+    };
+  }
+
+  /** The id of the visit under way (the recording's, when one runs), or null when nothing is counted. */
+  getVisitId(): string | null {
+    return this.getSessionId() || (this.analytics && this.analytics.active ? this.analytics.visitId() : null);
+  }
+
+  /** The id this browser is known by, or null where none may be kept. */
+  getAnonymousId(): string | null {
+    return this.mayStore() ? this.visitorId() : null;
   }
 
   track(name: string, props?: Record<string, unknown>): void {
@@ -232,6 +315,7 @@ export class Kimmi {
     this.saveIdentity();
     this.start();
     this.startAnalytics();
+    this.loadFlags();
   }
 
   optOut(): void {

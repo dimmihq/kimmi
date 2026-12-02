@@ -4,6 +4,8 @@ import {
   Bug,
   Building2,
   Code2,
+  FileCode2,
+  Flag,
   EyeOff,
   Filter,
   Flame,
@@ -102,6 +104,14 @@ export const PROJECT_PAGES: NavPage[] = [
     keywords: ['clicks', 'scroll', 'map'],
   },
   {
+    key: 'flags',
+    label: 'Flags',
+    icon: Flag,
+    href: '/flags',
+    description: 'Features turned on for some visitors',
+    keywords: ['feature flags', 'rollout', 'toggle', 'experiment', 'variants', 'ab test'],
+  },
+  {
     key: 'errors',
     needs: 'analytics',
     label: 'Errors',
@@ -143,6 +153,7 @@ export const PROJECT_PAGES: NavPage[] = [
 export const PROJECT_GROUPS: { label: string; keys: string[] }[] = [
   { label: 'Replay', keys: ['recordings', 'live', 'visitors'] },
   { label: 'Analytics', keys: ['analytics', 'funnels', 'heatmaps'] },
+  { label: 'Release', keys: ['flags'] },
   { label: 'Quality', keys: ['errors', 'friction', 'performance', 'feedback'] },
 ];
 
@@ -195,6 +206,15 @@ export const PROJECT_SETTINGS: NavPage[] = [
     href: '/settings/alerts',
     description: 'A webhook for errors, rage clicks and the weekly digest',
     keywords: ['webhook', 'notifications', 'digest'],
+  },
+  {
+    key: 'source-maps',
+    needs: 'analytics',
+    label: 'Source maps',
+    icon: FileCode2,
+    href: '/settings/source-maps',
+    description: 'Maps that turn minified error stacks back into your code',
+    keywords: ['sourcemaps', 'stack', 'minified', 'symbolicate', 'errors'],
   },
   {
     key: 'sharing',
@@ -279,8 +299,8 @@ export const WORKSPACE_SETTINGS: { label: string; pages: NavPage[] }[] = [
         label: 'Instance',
         icon: Info,
         href: '/settings/instance',
-        description: 'Version, database and health of this server',
-        keywords: ['version', 'about', 'health'],
+        description: 'Version, database, visitor location and health of this server',
+        keywords: ['version', 'about', 'health', 'geo', 'location', 'ip', 'country'],
       },
     ],
   },

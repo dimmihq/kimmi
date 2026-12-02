@@ -86,7 +86,12 @@ export interface RemoteConfig {
   capture: CaptureConfig;
   analytics: AnalyticsConfig;
   feedback: FeedbackConfig;
+  /** The project has feature flags: the SDK asks which ones this visitor gets. */
+  flags: boolean;
 }
+
+/** What a flag is for this visitor: off, on, or the key of the variant they are in. */
+export type FlagValue = boolean | string;
 
 /** One analytics event inside a hit. Keys that do not apply are left out. */
 export interface HitEvent {

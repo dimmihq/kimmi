@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -125,6 +126,38 @@ type Sharing struct {
 	Enabled bool `json:"enabled"`
 }
 
+// Flag is a feature flag: something a site turns on for some visitors.
+type Flag struct {
+	// Key is what code asks for: kimmi.flag("new-checkout").
+	Key         string `json:"key"`
+	Description string `json:"description"`
+	Enabled     bool   `json:"enabled"`
+	// Rollout is the percentage of matching visitors who get the flag.
+	Rollout int `json:"rollout"`
+	// Conditions narrow the flag to visitors whose traits match all of them.
+	Conditions []Condition `json:"conditions"`
+	// Variants split the visitors who get the flag; without any the flag
+	// is simply on.
+	Variants []Variant `json:"variants"`
+}
+
+// Condition compares one trait of the visitor (as given to kimmi.identify,
+// plus "id") with a value.
+type Condition struct {
+	Prop  string `json:"prop"`
+	Op    string `json:"op"`
+	Value string `json:"value"`
+}
+
+// ConditionOps are the comparisons a condition can make.
+var ConditionOps = []string{"is", "is_not", "contains", "starts_with", "ends_with"}
+
+// Variant is one arm of a flag, with its share in percent.
+type Variant struct {
+	Key    string `json:"key"`
+	Weight int    `json:"weight"`
+}
+
 // Settings is the ProjectSettings object of the dashboard API.
 type Settings struct {
 	Privacy   Privacy   `json:"privacy"`
@@ -134,6 +167,7 @@ type Settings struct {
 	Feedback  Feedback  `json:"feedback"`
 	Alerts    Alerts    `json:"alerts"`
 	Sharing   Sharing   `json:"sharing"`
+	Flags     []Flag    `json:"flags"`
 }
 
 // Recording is the part stored in projects.settings; retention lives in columns.
@@ -144,6 +178,7 @@ type Recording struct {
 	Feedback  Feedback  `json:"feedback"`
 	Alerts    Alerts    `json:"alerts"`
 	Sharing   Sharing   `json:"sharing"`
+	Flags     []Flag    `json:"flags"`
 }
 
 // AnalyticsDays are the allowed analytics retention periods.
@@ -163,6 +198,7 @@ func Default() Settings {
 		Analytics: Analytics{AutoEvents: true, Heatmaps: true, RetentionDays: 365, Goals: []Goal{}, Funnels: []Funnel{}},
 		Feedback:  Feedback{Button: "hidden"},
 		Alerts:    Alerts{NewErrors: true, ErrorSpike: 10, RageSpike: 10, Feedback: true, WeeklyDigest: true},
+		Flags:     []Flag{},
 	}
 }
 
@@ -171,9 +207,9 @@ func Default() Settings {
 func Decode(stored []byte, days int, keepStarred bool) Settings {
 	s := Default()
 	if len(stored) > 0 {
-		r := Recording{Privacy: s.Privacy, Capture: s.Capture, Analytics: s.Analytics, Feedback: s.Feedback, Alerts: s.Alerts, Sharing: s.Sharing}
+		r := Recording{Privacy: s.Privacy, Capture: s.Capture, Analytics: s.Analytics, Feedback: s.Feedback, Alerts: s.Alerts, Sharing: s.Sharing, Flags: s.Flags}
 		if json.Unmarshal(stored, &r) == nil {
-			s.Privacy, s.Capture, s.Analytics, s.Feedback, s.Alerts, s.Sharing = r.Privacy, r.Capture, r.Analytics, r.Feedback, r.Alerts, r.Sharing
+			s.Privacy, s.Capture, s.Analytics, s.Feedback, s.Alerts, s.Sharing, s.Flags = r.Privacy, r.Capture, r.Analytics, r.Feedback, r.Alerts, r.Sharing, r.Flags
 		}
 	}
 	s.Retention = Retention{Days: days, KeepStarred: keepStarred}
@@ -183,7 +219,7 @@ func Decode(stored []byte, days int, keepStarred bool) Settings {
 
 // Encode returns the JSON stored in projects.settings.
 func (s Settings) Encode() []byte {
-	b, _ := json.Marshal(Recording{Privacy: s.Privacy, Capture: s.Capture, Analytics: s.Analytics, Feedback: s.Feedback, Alerts: s.Alerts, Sharing: s.Sharing})
+	b, _ := json.Marshal(Recording{Privacy: s.Privacy, Capture: s.Capture, Analytics: s.Analytics, Feedback: s.Feedback, Alerts: s.Alerts, Sharing: s.Sharing, Flags: s.Flags})
 	return b
 }
 
@@ -223,6 +259,25 @@ func (s *Settings) normalize() {
 		}
 	}
 	s.Alerts.WebhookURL = strings.TrimSpace(s.Alerts.WebhookURL)
+	if s.Flags == nil {
+		s.Flags = []Flag{}
+	}
+	for i := range s.Flags {
+		f := &s.Flags[i]
+		f.Key, f.Description = strings.TrimSpace(f.Key), strings.TrimSpace(f.Description)
+		if f.Conditions == nil {
+			f.Conditions = []Condition{}
+		}
+		if f.Variants == nil {
+			f.Variants = []Variant{}
+		}
+		for j := range f.Conditions {
+			f.Conditions[j].Prop = strings.TrimSpace(f.Conditions[j].Prop)
+		}
+		for j := range f.Variants {
+			f.Variants[j].Key = strings.TrimSpace(f.Variants[j].Key)
+		}
+	}
 	if s.Feedback.Button == "" {
 		s.Feedback.Button = "hidden"
 	}
@@ -353,8 +408,56 @@ func (s Settings) validate() map[string]string {
 	if s.Alerts.RageSpike < 0 || s.Alerts.RageSpike > 100000 {
 		fields["alerts.rageSpike"] = "Must be between 0 and 100000"
 	}
+	s.validateFlags(fields)
 	if len(fields) == 0 {
 		return nil
 	}
 	return fields
+}
+
+var flagKey = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+
+func (s Settings) validateFlags(fields map[string]string) {
+	if len(s.Flags) > 100 {
+		fields["flags"] = "At most 100 flags"
+	}
+	seen := map[string]bool{}
+	for i, f := range s.Flags {
+		at := fmt.Sprintf("flags.%d.", i)
+		switch {
+		case !flagKey.MatchString(f.Key):
+			fields[at+"key"] = "Lowercase letters, digits, - and _, at most 64 characters"
+		case seen[f.Key]:
+			fields[at+"key"] = "Another flag has this key"
+		}
+		seen[f.Key] = true
+		if len(f.Description) > 200 {
+			fields[at+"description"] = "At most 200 characters"
+		}
+		if f.Rollout < 0 || f.Rollout > 100 {
+			fields[at+"rollout"] = "Must be between 0 and 100"
+		}
+		if len(f.Conditions) > 10 {
+			fields[at+"conditions"] = "At most 10 conditions"
+		}
+		for j, c := range f.Conditions {
+			if c.Prop == "" || len(c.Prop) > 100 || c.Value == "" || len(c.Value) > 200 || !slices.Contains(ConditionOps, c.Op) {
+				fields[fmt.Sprintf("%sconditions.%d", at, j)] = "Needs a trait, a comparison and a value of at most 200 characters"
+			}
+		}
+		if len(f.Variants) == 1 || len(f.Variants) > 10 {
+			fields[at+"variants"] = "A flag has no variants, or 2 to 10"
+		}
+		total, keys := 0, map[string]bool{}
+		for j, v := range f.Variants {
+			if !flagKey.MatchString(v.Key) || keys[v.Key] || v.Weight < 0 || v.Weight > 100 {
+				fields[fmt.Sprintf("%svariants.%d", at, j)] = "Needs its own key (lowercase letters, digits, - and _) and a share from 0 to 100"
+			}
+			keys[v.Key] = true
+			total += v.Weight
+		}
+		if len(f.Variants) > 1 && total != 100 {
+			fields[at+"variants"] = "The shares must add up to 100"
+		}
+	}
 }

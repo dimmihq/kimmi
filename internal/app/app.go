@@ -21,11 +21,13 @@ import (
 	"github.com/dimmihq/kimmi/internal/blob"
 	"github.com/dimmihq/kimmi/internal/bootstrap"
 	"github.com/dimmihq/kimmi/internal/config"
+	"github.com/dimmihq/kimmi/internal/geo"
 	"github.com/dimmihq/kimmi/internal/guard"
 	"github.com/dimmihq/kimmi/internal/ingest"
 	"github.com/dimmihq/kimmi/internal/notify"
 	"github.com/dimmihq/kimmi/internal/replay"
 	"github.com/dimmihq/kimmi/internal/store/sqlstore"
+	"github.com/dimmihq/kimmi/internal/symbolicate"
 	"github.com/dimmihq/kimmi/internal/webui"
 	"github.com/dimmihq/kimmi/internal/worker"
 )
@@ -42,6 +44,7 @@ type App struct {
 	Flusher *ingest.Flusher
 	Worker  *worker.Worker
 	Notify  *notify.Notifier
+	Geo     *geo.Resolver
 	log     *slog.Logger
 	handler http.Handler
 }
@@ -68,7 +71,7 @@ func New(ctx context.Context, cfg config.Config, version, commit string, log *sl
 		return nil, err
 	}
 	source := &replay.Source{Blob: b, Codec: codec, Log: log}
-	a := &App{Config: cfg, Store: db, Blob: b, log: log,
+	a := &App{Config: cfg, Store: db, Blob: b, log: log, Geo: geo.NewResolver(cfg.GeoPath, db, log),
 		Worker: &worker.Worker{Store: db, Blob: b, Source: source, Log: log}}
 
 	mux := http.NewServeMux()
@@ -106,12 +109,12 @@ func New(ctx context.Context, cfg config.Config, version, commit string, log *sl
 		a.Flusher.OnHits = a.Notify.Hits
 		(&ingest.Handler{Cache: a.Cache, Flusher: a.Flusher, Stats: stats, Proxies: proxies,
 			Limit: guard.NewLimiter(cfg.IngestRate, cfg.IngestBurst), MaxReading: cfg.IngestBuffer,
-			Salts: &ingest.Salts{Store: db}, Feedback: db, OnFeedback: a.Notify.Feedback, TrustClock: cfg.TestHooks}).Register(mux)
+			Salts: &ingest.Salts{Store: db}, Feedback: db, OnFeedback: a.Notify.Feedback, TrustClock: cfg.TestHooks, Geo: a.Geo}).Register(mux)
 	}
 	if cfg.Has(config.RoleAPI) {
 		svc := &api.API{Store: db, Blob: b, Source: source, Worker: a.Worker, Signer: auth.NewSigner(cfg.Secret),
 			Config: cfg, Log: log, Projects: invalidator{a.Cache}, Version: version, Commit: commit, StartedAt: time.Now(),
-			Proxies: proxies, AuthLimit: guard.NewLimiter(cfg.AuthRate/60, cfg.AuthBurst), Notify: a.Notify}
+			Proxies: proxies, AuthLimit: guard.NewLimiter(cfg.AuthRate/60, cfg.AuthBurst), Notify: a.Notify, Geo: a.Geo, Symbols: &symbolicate.Resolver{Maps: db}}
 		if a.Flusher != nil {
 			svc.Ingest = func() api.IngestHealth {
 				return api.IngestHealth{Snapshot: stats.Snapshot(time.Now()), BufferedBytes: a.Flusher.Buffered()}
@@ -228,6 +231,7 @@ func (a *App) Run(ctx context.Context, ln net.Listener) error {
 		defer dbg.Close()
 	}
 	wg.Go(func() { a.Notify.Run(jobs) })
+	wg.Go(func() { a.Geo.Run(jobs) })
 	wg.Go(func() { trimMemory(jobs, a.log) })
 
 	srv := &http.Server{Handler: a.handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: time.Minute,

@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, X } from 'lucide-react';
+import { BarChart3, CalendarDays, Download, X } from 'lucide-react';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -12,6 +12,7 @@ import {
   useTraffic,
   type VisitFilter,
 } from '@/api/analytics';
+import { exportHref, useGeo } from '@/api/product';
 import {
   change,
   compact,
@@ -30,6 +31,7 @@ import {
   EmptyState,
   Figure,
   LinkButton,
+  Menu,
   Page,
   PageHeader,
   Panel,
@@ -118,7 +120,7 @@ function Breakdowns({
   onFilter,
 }: {
   title: string;
-  description: string;
+  description: ReactNode;
   views: View[];
   projectId?: string;
   filter?: VisitFilter;
@@ -303,7 +305,10 @@ function Events({
 }) {
   return (
     <Panel className="pb-2">
-      <PanelHeader title="Events" description="Times fired, and the visits they happened in" />
+      <PanelHeader
+        title="Events"
+        description={projectId ? 'Times fired, and the visits they happened in. Open one for its properties.' : 'Times fired, and the visits they happened in'}
+      />
       {events ? (
         events.length === 0 ? (
           <Quiet>
@@ -338,7 +343,7 @@ function Events({
             return projectId ? (
               <Link
                 key={entry.name}
-                to={recordingsHref(projectId, { event: `track:${entry.name}` })}
+                to={`/projects/${projectId}/analytics/events/${encodeURIComponent(entry.name)}`}
                 className="flex items-center gap-3 px-4 py-2 transition-colors duration-75 hover:bg-hover"
               >
                 {body}
@@ -391,6 +396,9 @@ export function TrafficReport({
     [traffic.days],
   );
   const filtered = FILTER_KEYS.some((key) => filter?.[key]);
+  // Countries read from DB-IP's database say so, as its licence asks.
+  const geo = useGeo(Boolean(projectId));
+  const byAddress = geo.data !== undefined && geo.data.loaded !== 'off';
   const shared = { projectId, filter, onFilter };
 
   const chips = filter && onFilter && projectId ? <ActiveFilters filter={filter} onFilter={onFilter} /> : null;
@@ -553,7 +561,18 @@ export function TrafficReport({
         />
         <Breakdowns
           title="Countries"
-          description="Where visitors are"
+          description={
+            byAddress ? (
+              <>
+                Where visitors are ·{' '}
+                <a href="https://db-ip.com" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">
+                  IP Geolocation by DB-IP
+                </a>
+              </>
+            ) : (
+              'Where visitors are'
+            )
+          }
           views={[
             {
               value: 'countries',
@@ -635,17 +654,37 @@ export function Analytics() {
         title="Analytics"
         description="Who visits, where they come from and what they look at"
         actions={
-          <Select
-            label="Time range"
-            value={String(days)}
-            onChange={(next) => patch({ days: next === '7' ? undefined : next })}
-            icon={CalendarDays}
-            className="w-28"
-            options={WINDOWS.map((entry) => ({
-              value: String(entry),
-              label: entry === 1 ? 'Today' : `${entry} days`,
-            }))}
-          />
+          <>
+            <Select
+              label="Time range"
+              value={String(days)}
+              onChange={(next) => patch({ days: next === '7' ? undefined : next })}
+              icon={CalendarDays}
+              className="w-28"
+              options={WINDOWS.map((entry) => ({
+                value: String(entry),
+                label: entry === 1 ? 'Today' : `${entry} days`,
+              }))}
+            />
+            <Menu
+              align="end"
+              trigger={<Button icon={Download}>Export</Button>}
+              actions={[
+                {
+                  id: 'visits',
+                  label: 'Visits as CSV',
+                  hint: `${days === 1 ? 'Today' : `${days} days`}`,
+                  onSelect: () => window.location.assign(exportHref(projectId, 'visits', days)),
+                },
+                {
+                  id: 'events',
+                  label: 'Events as CSV',
+                  hint: `${days === 1 ? 'Today' : `${days} days`}`,
+                  onSelect: () => window.location.assign(exportHref(projectId, 'events', days)),
+                },
+              ]}
+            />
+          </>
         }
       />
 

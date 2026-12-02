@@ -45,6 +45,9 @@ type Handler struct {
 	// TrustClock lets a hit say when it happened (its `at`), so tests and
 	// demo data can fill the past. Off, a hit happened when it arrived.
 	TrustClock bool
+	// Geo places a visitor by address when the instance has an IP database;
+	// nil goes by the browser's time zone.
+	Geo *geo.Resolver
 
 	reading atomic.Int64
 }
@@ -55,6 +58,7 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /i/v1/batch", h.batch)
 	mux.HandleFunc("POST /i/v1/hit", h.hit)
 	mux.HandleFunc("POST /i/v1/feedback", h.feedback)
+	mux.HandleFunc("POST /i/v1/flags", h.flags)
 	mux.HandleFunc("OPTIONS /i/v1/", h.preflight)
 }
 
@@ -142,7 +146,7 @@ func (h *Handler) batch(w http.ResponseWriter, r *http.Request) {
 		h.reject(w, http.StatusBadRequest)
 		return
 	}
-	if err := h.Flusher.Add(block(p, meta, r.UserAgent(), now), payload); err != nil {
+	if err := h.Flusher.Add(block(p, meta, r.UserAgent(), h.Geo.Place(h.Proxies.ClientIP(r), meta.Timezone), now), payload); err != nil {
 		w.Header().Set("Retry-After", "2")
 		h.reject(w, http.StatusServiceUnavailable)
 		return
@@ -231,9 +235,8 @@ func readBody(r io.Reader, n int64) (*[]byte, error) {
 	}
 }
 
-func block(p *Project, m envelope.Meta, ua string, now time.Time) store.IngestBlock {
+func block(p *Project, m envelope.Meta, ua string, place geo.Place, now time.Time) store.IngestBlock {
 	agent := useragent.Parse(ua)
-	place := geo.FromTimezone(m.Timezone)
 	b := store.IngestBlock{
 		Block: store.Block{SessionID: m.SessionID, Seq: m.Seq, ProjectID: p.ID,
 			FirstTs: m.FirstTs, LastTs: m.LastTs, CreatedAt: now.UnixMilli()},

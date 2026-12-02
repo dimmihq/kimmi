@@ -136,6 +136,8 @@ type configResponse struct {
 	Capture    settings.Capture  `json:"capture"`
 	Analytics  analyticsConfig   `json:"analytics"`
 	Feedback   settings.Feedback `json:"feedback"`
+	// Flags says the project has feature flags, so the SDK asks for them.
+	Flags bool `json:"flags"`
 }
 
 // analyticsConfig is the part of the analytics settings the SDK acts on.
@@ -155,7 +157,7 @@ func configBody(recording bool, s settings.Settings) []byte {
 	}
 	b, _ := json.Marshal(configResponse{Recording: recording, SampleRate: s.Capture.SampleRate, Privacy: s.Privacy, Capture: s.Capture,
 		Analytics: analyticsConfig{Enabled: recording && a.Enabled, Cookieless: a.Cookieless, AutoEvents: a.AutoEvents, Heatmaps: a.Heatmaps},
-		Feedback:  settings.Feedback{Button: button}})
+		Feedback:  settings.Feedback{Button: button}, Flags: recording && len(s.Flags) > 0})
 	return b
 }
 
