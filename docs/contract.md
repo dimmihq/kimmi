@@ -472,7 +472,8 @@ Origin = { source /* a host, a utm_source or "Direct" */, channel, campaign, lan
 - They signed up at the earliest time the backend's `signedUpAt` or a `signedUpAt` trait says (milliseconds or RFC 3339); else when they did the tracked event `signed_up`; else `exact` is false and it is when kimmi first saw them.
 - `origin` is their first visit, if it began before they signed up; otherwise it is unknown (`null`, counted as `Unknown`). A site that starts kimmi only after the sign-up can say it in the event: `kimmi.track('signed_up', { source, channel, campaign, landing })`, used when no earlier visit has a source.
 - `actions` counts tracked events other than `signed_up` and the SDK's own `$` events.
-- The origin of an identified visitor is kept (`origins`) when the retention deletes the visit it came from, until the visitor is erased.
+- The origin of an identified visitor is kept (`origins`) when the retention deletes the visit it came from, and so are the time and origin of their `signed_up` event, until the visitor is erased.
+- A `signed_up` event more than a day after the backend's `signedUpAt` is ignored: an existing user passed by the sign-up page.
 - `GET /visitors/{vid}` also returns `origin` and `journey: { ts, kind: "page"|"track", name, path, label, props, visitId }[]`, the latest 200, newest first.
 
 `POST /projects/{id}/people` (member, `write` token) with `{ people: { id, traits?: object /* at most 4 KB */, signedUpAt?: number /* ms */ }[] }` (1 to 500) answers `202 { accepted }`. `id` is the id the site gives `kimmi.identify`. Sending someone again replaces what was known of them, so a backend can send its whole list on a schedule. Kept in `people`; `POST /visitors/erase` removes them by the same `query` (as an external id) or `externalIdPrefix`.

@@ -53,16 +53,19 @@ func testUsers(t *testing.T, s store.Store) {
 		{OrgID: org.ID, ProjectID: p.ID, ExternalID: "ws_3:usr_b", Traits: `{"userId":"usr_b","workspaceName":"Cargo"}`, SignedUpAt: base - day},
 		{OrgID: org.ID, ProjectID: p.ID, ExternalID: "ws_5:usr_d", Traits: `{"userId":"usr_d","workspaceName":"Dune"}`, SignedUpAt: base + 2*hour},
 	}, base))
+	// Eve signed up long ago and only passed by the sign-up page again.
+	apply(t, s, hit(p, "e1", "eve", base+day, track(0, store.SignupEvent, `{"source":"bing.com"}`, 0)))
+	identify(t, s, p, "sess-e", "eve", "ws_6:usr_e", `{"userId":"usr_e","signedUpAt":"2001-01-01T00:00:00Z"}`, base+day)
 	// Anonymous visitors and other projects are not users of this one.
 	apply(t, s, hit(p, "x1", "stranger", base+hour, pageEv(0, "/")))
 	identify(t, s, other, "sess-o", "ada", "ws_9:usr_z", `{}`, base+hour)
 
 	r, err := s.Users(ctx, q)
 	must(t, err)
-	eq(t, "users", r.Total, 4)
+	eq(t, "users", r.Total, 5)
 	eq(t, "sign-ups", r.Signups, 3)
 	eq(t, "sign-ups before", r.Previous, 1)
-	eq(t, "active", r.Active, 3)
+	eq(t, "active", r.Active, 4)
 	eq(t, "only signed up", r.Idle, 2)
 	eq(t, "days", len(r.Days), 2)
 	eq(t, "first day", r.Days[0].Signups, 2)
@@ -82,6 +85,8 @@ func testUsers(t *testing.T, s store.Store) {
 	eq(t, "ben's origin is unknown", ben.Origin == nil, true)
 	eq(t, "ben signed up", ben.SignedUpAt, base-day)
 	eq(t, "cy's origin", userOf(t, r, "usr_c").Origin.Source, "t.co")
+	eve := userOf(t, r, "usr_e")
+	eq(t, "eve's origin is unknown", eve.Origin == nil && eve.SignupPath == "", true)
 	eq(t, "di has no browser", userOf(t, r, "usr_d").VisitorID, "")
 
 	origin, journey, err := s.Journey(ctx, p.ID, "ada", 3)
@@ -100,6 +105,14 @@ func testUsers(t *testing.T, s store.Store) {
 	must(t, err)
 	eq(t, "a stranger's origin", origin == nil, true)
 
+	// So does what the sign-up event told.
+	_, err = s.DeleteAnalyticsBefore(ctx, p.ID, base+day+hour)
+	must(t, err)
+	r, err = s.Users(ctx, q)
+	must(t, err)
+	eq(t, "kept told origin", *userOf(t, r, "usr_c").Origin, store.Origin{Source: "t.co", Channel: "Social", Landing: "/agents", At: base + day})
+	eq(t, "kept sign-up date", userOf(t, r, "usr_c").SignedUpAt, base+day)
+
 	// Erasing someone forgets what the backend said and where they came from.
 	must(t, s.DeletePeople(ctx, p.ID, "ws_5:usr_d", false))
 	must(t, s.DeletePeople(ctx, p.ID, "ws_3:", true))
@@ -111,5 +124,5 @@ func testUsers(t *testing.T, s store.Store) {
 	eq(t, "an erased origin", origin == nil, true)
 	r, err = s.Users(ctx, q)
 	must(t, err)
-	eq(t, "users left", r.Total, 3) // Ada's phone, Ben's browser and Cy
+	eq(t, "users left", r.Total, 4) // Ada's phone, Ben's browser, Cy and Eve
 }

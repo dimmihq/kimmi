@@ -408,7 +408,7 @@ func (d *DB) deleteVisitorAnalytics(ctx context.Context, c conn, projectID, visi
 		{"DELETE FROM feedback WHERE project_id = ? AND (visitor_key = ? OR visit_id IN (" + sessions + "))", []any{projectID, key, visitorID, projectID}},
 		{"DELETE FROM visits WHERE id IN (" + sessions + ")", []any{visitorID, projectID}},
 		{"DELETE FROM visits WHERE project_id = ? AND visitor_key = ?", []any{projectID, key}},
-		{"DELETE FROM origins WHERE project_id = ? AND visitor_key = ?", []any{projectID, key}},
+		{"DELETE FROM origins WHERE project_id = ? AND visitor_key IN (?, ?)", []any{projectID, key, signupKey + key}},
 		{"DELETE FROM notes WHERE session_id IN (" + sessions + ")", []any{visitorID, projectID}},
 		{"DELETE FROM shares WHERE session_id IN (" + sessions + ")", []any{visitorID, projectID}},
 	} {

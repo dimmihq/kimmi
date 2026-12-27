@@ -67,7 +67,70 @@ func keepOrigins(ctx context.Context, c conn, projectID string, before int64) er
 			WHERE v.project_id = ? AND v.device <> ? AND p.external_id IS NOT NULL
 		) AS firsts WHERE n = 1 AND last_at < ?
 		ON CONFLICT (project_id, visitor_key) DO NOTHING`, projectID, store.DeviceServer, before)
-	return err
+	if err != nil {
+		return err
+	}
+	return keepSignups(ctx, c, projectID, before)
+}
+
+// signupKey marks what a sign-up event said among the kept origins, beside
+// the first visit kept under the visitor's own key.
+const signupKey = "signup:"
+
+// keepSignups keeps the time of a person's sign-up event, and the origin it
+// named, before the event passes the retention.
+func keepSignups(ctx context.Context, c conn, projectID string, before int64) error {
+	rows, err := c.query(ctx, `SELECT v.visitor_key, e.ts, e.props FROM events e
+		JOIN visits v ON v.id = e.visit_id AND v.project_id = e.project_id
+		JOIN visitors p ON p.project_id = v.project_id AND 'a:' || p.anonymous_id = v.visitor_key
+		WHERE e.project_id = ? AND e.kind = ? AND e.name = ? AND e.ts < ? AND p.external_id IS NOT NULL
+		ORDER BY e.ts, e.id`, projectID, store.KindTrack, store.SignupEvent, before)
+	if err != nil {
+		return err
+	}
+	kept := map[string]*store.Origin{}
+	for rows.Next() {
+		var key, props string
+		var ts int64
+		if err := rows.Scan(&key, &ts, &props); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		if kept[key] == nil {
+			o := toldOrigin(props, ts)
+			kept[key] = &o
+		}
+	}
+	if err := cmp.Or(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	for key, o := range kept {
+		if _, err := c.exec(ctx, `INSERT INTO origins (project_id, visitor_key, at, source, channel, campaign, landing)
+			VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (project_id, visitor_key) DO NOTHING`,
+			projectID, signupKey+key, o.At, o.Source, o.Channel, o.Campaign, o.Landing); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// toldOrigin reads where a sign-up event says the person came from.
+func toldOrigin(props string, ts int64) store.Origin {
+	p := parseTraits(props)
+	return store.Origin{Source: text(p, "source"), Channel: text(p, "channel"), Campaign: text(p, "campaign"),
+		Landing: text(p, "landing"), At: ts}
+}
+
+// signedUp notes a sign-up event; the first one counts.
+func (u *userFacts) signedUp(o store.Origin) {
+	if u.event != 0 && u.event <= o.At {
+		return
+	}
+	u.event, u.told = o.At, nil
+	if o.Source != "" || o.Campaign != "" || o.Landing != "" {
+		o.Source = cmp.Or(o.Source, "Direct")
+		u.told = &o
+	}
 }
 
 // userFacts is what the report gathers on one person before it is shown.
@@ -192,6 +255,12 @@ func (d *DB) Users(ctx context.Context, q store.UsersQuery) (store.Users, error)
 			if err := rows.Scan(&key, &o.At, &o.Source, &o.Channel, &o.Campaign, &o.Landing); err != nil {
 				return err
 			}
+			if of, ok := strings.CutPrefix(key, signupKey); ok {
+				if u := byKey[of]; u != nil {
+					u.signedUp(o)
+				}
+				return nil
+			}
 			if u := byKey[key]; u != nil && u.origin == nil {
 				o.Source = cmp.Or(o.Source, "Direct")
 				u.origin = &o
@@ -248,16 +317,10 @@ func (d *DB) Users(ctx context.Context, q store.UsersQuery) (store.Users, error)
 				u.actions[name]++
 				return nil
 			}
-			if u.event != 0 {
-				return nil
+			if u.event == 0 {
+				u.SignupPath = path
 			}
-			u.event, u.SignupPath = ts, path
-			p := parseTraits(props)
-			if o := (store.Origin{Source: text(p, "source"), Channel: text(p, "channel"), Campaign: text(p, "campaign"),
-				Landing: text(p, "landing"), At: ts}); o.Source != "" || o.Campaign != "" || o.Landing != "" {
-				o.Source = cmp.Or(o.Source, "Direct")
-				u.told = &o
-			}
+			u.signedUp(toldOrigin(props, ts))
 			return nil
 		})
 	if err != nil {
@@ -268,8 +331,13 @@ func (d *DB) Users(ctx context.Context, q store.UsersQuery) (store.Users, error)
 
 // settle decides when the person signed up and where they came from. A
 // first visit that began after the sign-up says nothing about it, as when
-// kimmi was added to a site that already had users.
+// kimmi was added to a site that already had users. Nor does a sign-up event
+// long after the date the backend gives: that person only passed by the
+// sign-up page again.
 func (u *userFacts) settle() {
+	if u.said != 0 && u.event > u.said+store.DayMs {
+		u.told, u.SignupPath = nil, ""
+	}
 	u.SignedUpAt = cmp.Or(u.said, u.event)
 	u.Exact = u.SignedUpAt != 0
 	if !u.Exact {
