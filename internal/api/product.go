@@ -17,6 +17,8 @@ import (
 
 func (a *API) productRoutes(m *http.ServeMux, p string) {
 	m.HandleFunc("POST "+p+"/events", a.project(store.RoleMember, a.trackEvents))
+	m.HandleFunc("POST "+p+"/people", a.project(store.RoleMember, a.putPeople))
+	m.HandleFunc("GET "+p+"/users", a.project(store.RoleViewer, a.users))
 	m.HandleFunc("GET "+p+"/event", a.project(store.RoleViewer, a.eventDetail))
 	m.HandleFunc("GET "+p+"/export/{file}", a.project(store.RoleMember, a.export))
 

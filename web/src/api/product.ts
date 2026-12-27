@@ -2,6 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Days } from './analytics';
 import { api } from './http';
+import type { Origin } from './types';
 
 export interface EventDay {
   date: string;
@@ -36,6 +37,53 @@ export function useEventDetail(projectId: string, name: string, prop: string, da
     queryFn: () => api.get<EventDetail>(`/projects/${projectId}/event`, { name, prop, days }),
     placeholderData: keepPreviousData,
     enabled: Boolean(projectId && name),
+  });
+}
+
+export interface ProductUser {
+  id: string;
+  /** Empty when only the backend has named them. */
+  visitorId: string;
+  name: string;
+  email: string;
+  accounts: string[];
+  signedUpAt: number;
+  /** False when `signedUpAt` is only when kimmi first saw them. */
+  exact: boolean;
+  signupPath: string;
+  /** Null when kimmi was not there before they signed up. */
+  origin: Origin | null;
+  country: string;
+  countryCode: string;
+  lastSeen: number;
+  visits: number;
+  actions: number;
+  topActions: { name: string; count: number }[];
+}
+
+type Counts = { name: string; count: number }[];
+
+export interface UsersReport {
+  total: number;
+  signups: number;
+  previous: number;
+  active: number;
+  idle: number;
+  days: { date: string; signups: number }[];
+  sources: Counts;
+  channels: Counts;
+  campaigns: Counts;
+  landings: Counts;
+  countries: Counts;
+  items: ProductUser[];
+}
+
+export function useUsers(projectId: string, days: Days) {
+  return useQuery({
+    queryKey: ['projects', projectId, 'analytics', 'users', days] as const,
+    queryFn: () => api.get<UsersReport>(`/projects/${projectId}/users`, { days }),
+    placeholderData: keepPreviousData,
+    enabled: Boolean(projectId),
   });
 }
 

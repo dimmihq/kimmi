@@ -297,8 +297,30 @@ export interface VisitorList {
   counts: { all: number; identified: number; anonymous: number };
 }
 
+/** Where someone came from: the first visit kimmi saw of them. */
+export interface Origin {
+  source: string;
+  channel: string;
+  campaign: string;
+  landing: string;
+  at: number;
+}
+
+export interface JourneyEvent {
+  ts: number;
+  kind: 'page' | 'track';
+  name: string;
+  path: string;
+  label: string;
+  /** A JSON object as text, or empty. */
+  props: string;
+  visitId: string;
+}
+
 export interface VisitorDetail {
   visitor: Visitor;
+  origin: Origin | null;
+  journey: JourneyEvent[];
   stats: { sessions: number; totalDurationMs: number; rageClicks: number; errors: number };
   activity: { date: string; count: number }[];
   recordings: Recording[];

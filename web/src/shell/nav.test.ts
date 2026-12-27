@@ -23,7 +23,7 @@ describe('project navigation', () => {
     expect(visiblePages(PROJECT_PAGES, true)).toEqual(PROJECT_PAGES);
     const groups = projectGroups(true);
     expect(groups.map((group) => group.label)).toEqual(['Replay', 'Analytics', 'Release', 'Quality']);
-    expect(keys(groups[1].pages)).toEqual(['analytics', 'funnels', 'heatmaps']);
+    expect(keys(groups[1].pages)).toEqual(['analytics', 'users', 'funnels', 'heatmaps']);
     expect(keys(groups[2].pages)).toEqual(['flags']);
     expect(keys(groups[3].pages)).toEqual(['errors', 'friction', 'performance', 'feedback']);
     expect(groups.flatMap((group) => group.pages)).toHaveLength(PROJECT_PAGES.length);

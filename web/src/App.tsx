@@ -37,6 +37,7 @@ import { Profile } from './pages/settings/Profile';
 import { Storage } from './pages/settings/Storage';
 import { Team } from './pages/settings/Team';
 import { Tokens } from './pages/settings/Tokens';
+import { Users } from './pages/Users';
 import { VisitorDetail } from './pages/VisitorDetail';
 import { Visitors } from './pages/Visitors';
 import { AppFrame } from './shell/AppFrame';
@@ -96,6 +97,7 @@ export function App() {
               <Route element={<NeedsAnalytics />}>
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="analytics/events/:name" element={<EventDetail />} />
+                <Route path="users" element={<Users />} />
                 <Route path="funnels" element={<Funnels />} />
                 <Route path="heatmaps" element={<Heatmaps />} />
                 <Route path="errors" element={<Errors />} />
