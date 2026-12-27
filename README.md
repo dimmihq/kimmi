@@ -35,6 +35,10 @@
   <img alt="The kimmi player: a recorded shop session with its activity list, a rage click and an error marked on the timeline" src=".github/assets/hero.png" width="100%">
 </p>
 
+<p align="center">
+  If kimmi looks useful to you, <a href="https://github.com/dimmihq/kimmi">give it a star</a>. It helps other teams find the project.
+</p>
+
 ## What it does
 
 - **Replay:** every session as the page the visitor saw, with console, network, rage clicks and errors on the timeline. Live too.
@@ -163,3 +167,13 @@ Issues and pull requests are welcome. kimmi is built by the team behind [dimmi](
 ## License
 
 [MIT](LICENSE)
+
+<br>
+
+<p align="center">
+  <a href="https://github.com/dimmihq/kimmi#run-it"><b>Run it</b></a> ·
+  <a href="https://github.com/dimmihq/kimmi#record-a-site"><b>Record a site</b></a> ·
+  <a href="https://github.com/dimmihq/kimmi/blob/main/docs/contract.md">API and protocol</a> ·
+  <a href="https://github.com/dimmihq/kimmi/issues/new">Report a bug</a> ·
+  <a href="https://github.com/dimmihq/dimmi">dimmi</a>
+</p>

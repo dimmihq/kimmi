@@ -1,4 +1,37 @@
-# @dimmi/kimmi-browser
+<p align="center">
+  <a href="https://github.com/dimmihq/kimmi">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dimmihq/kimmi/main/.github/assets/kimmi-logo-dark.svg">
+      <img alt="kimmi" src="https://raw.githubusercontent.com/dimmihq/kimmi/main/.github/assets/kimmi-logo-light.svg" width="260">
+    </picture>
+  </a>
+</p>
+
+<h3 align="center">Record any site with kimmi</h3>
+
+<p align="center">
+  Session replay and analytics from the browser, sent to your own kimmi server:<br>
+  the page, console, network, errors, rage clicks, events and web vitals.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@dimmi/kimmi-browser"><img alt="Latest version" src="https://img.shields.io/npm/v/@dimmi/kimmi-browser?label=npm&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
+  <a href="https://github.com/dimmihq/kimmi/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/dimmihq/kimmi">kimmi</a> ·
+  <a href="https://github.com/dimmihq/kimmi#run-it">Run it</a> ·
+  <a href="https://github.com/dimmihq/kimmi#packages">All packages</a> ·
+  <a href="https://github.com/dimmihq/kimmi/blob/main/docs/contract.md">API and protocol</a> ·
+  <a href="https://github.com/dimmihq/kimmi/issues/new">Report a bug</a>
+</p>
+
+<p align="center">
+  If kimmi looks useful to you, <a href="https://github.com/dimmihq/kimmi">give it a star</a>. It helps other teams find the project.
+</p>
+
+## About
 
 The browser SDK for kimmi, self-hosted session replay. It records the page with rrweb, adds console, network, error and frustration-click events, and sends everything to your kimmi server. It also sends page views, clicks, custom events and web vitals for the project's analytics.
 
@@ -122,7 +155,7 @@ Every `fetch` and `XMLHttpRequest` to the page's own origin, and to the listed o
 - A header with no value is left out. Before the SDK has its settings, requests go out as they are.
 - A listed origin is another origin, so the browser asks it first (a CORS preflight): its server must allow the three headers in `Access-Control-Allow-Headers`.
 - It works with network capture off, and when nothing is recorded but analytics counts the visit.
-- [`@dimmi/kimmi-node`](../node) reads the headers: `kimmi.fromRequest(req)`. An event or an error your backend sends with them lands on the same visit, next to the recording.
+- [`@dimmi/kimmi-node`](https://github.com/dimmihq/kimmi/tree/main/sdk/node) reads the headers: `kimmi.fromRequest(req)`. An event or an error your backend sends with them lands on the same visit, next to the recording.
 
 ## Feature flags
 
@@ -195,3 +228,13 @@ kimmi.init({
 ```
 
 Request and response bodies are only recorded when the project turns on network bodies, and are cut to 10 KB first.
+
+<br>
+
+<p align="center">
+  <a href="https://github.com/dimmihq/kimmi#run-it"><b>Run it</b></a> ·
+  <a href="https://github.com/dimmihq/kimmi#record-a-site"><b>Record a site</b></a> ·
+  <a href="https://github.com/dimmihq/kimmi/blob/main/docs/contract.md">API and protocol</a> ·
+  <a href="https://github.com/dimmihq/kimmi/issues/new">Report a bug</a> ·
+  <a href="https://github.com/dimmihq/dimmi">dimmi</a>
+</p>

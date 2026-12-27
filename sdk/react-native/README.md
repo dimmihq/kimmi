@@ -1,4 +1,38 @@
-# @dimmi/kimmi-react-native
+<p align="center">
+  <a href="https://github.com/dimmihq/kimmi">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/dimmihq/kimmi/main/.github/assets/kimmi-logo-dark.svg">
+      <img alt="kimmi" src="https://raw.githubusercontent.com/dimmihq/kimmi/main/.github/assets/kimmi-logo-light.svg" width="260">
+    </picture>
+  </a>
+</p>
+
+<h3 align="center">kimmi for iOS and Android apps</h3>
+
+<p align="center">
+  Session replay for React Native: screenshots masked on the device,<br>
+  with the touches, screens, console lines, requests and errors around them.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@dimmi/kimmi-react-native"><img alt="Latest version" src="https://img.shields.io/npm/v/@dimmi/kimmi-react-native?label=npm&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
+  <a href="https://www.npmjs.com/package/@dimmi/kimmi-react-native"><img alt="React Native iOS and Android" src="https://img.shields.io/badge/React%20Native-iOS%20%26%20Android-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+  <a href="https://github.com/dimmihq/kimmi/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/dimmihq/kimmi">kimmi</a> ·
+  <a href="https://github.com/dimmihq/kimmi#run-it">Run it</a> ·
+  <a href="https://github.com/dimmihq/kimmi#packages">All packages</a> ·
+  <a href="https://github.com/dimmihq/kimmi/blob/main/docs/contract.md">API and protocol</a> ·
+  <a href="https://github.com/dimmihq/kimmi/issues/new">Report a bug</a>
+</p>
+
+<p align="center">
+  If kimmi looks useful to you, <a href="https://github.com/dimmihq/kimmi">give it a star</a>. It helps other teams find the project.
+</p>
+
+## About
 
 Session replay for React Native apps with [kimmi](https://github.com/dimmihq/kimmi), on iOS and Android. An app has no DOM to record, so a recording is a run of screenshots, masked on the device before they are sent, with the touches, screens, console lines, requests and errors around them.
 
@@ -120,3 +154,13 @@ A screen that changes every second would send 60 frames a minute: about 0.5 MB a
 ## License
 
 MIT
+
+<br>
+
+<p align="center">
+  <a href="https://github.com/dimmihq/kimmi#run-it"><b>Run it</b></a> ·
+  <a href="https://github.com/dimmihq/kimmi#record-a-site"><b>Record a site</b></a> ·
+  <a href="https://github.com/dimmihq/kimmi/blob/main/docs/contract.md">API and protocol</a> ·
+  <a href="https://github.com/dimmihq/kimmi/issues/new">Report a bug</a> ·
+  <a href="https://github.com/dimmihq/dimmi">dimmi</a>
+</p>
