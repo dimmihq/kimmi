@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { isNotFound, useDeleteVisitor, useVisitor, visitorLabel } from '@/api/app';
 import { errorMessage } from '@/api/http';
-import type { Project, VisitorDetail as VisitorData } from '@/api/types';
+import type { JourneyEvent, Project, VisitorDetail as VisitorData } from '@/api/types';
 import { ago, clock, duration, flag } from '@/lib/format';
 import { useProjectScope, useTrail } from '@/shell/AppFrame';
 import { ErrorNote, Skeleton, SkeletonRows } from '@/shell/states';
@@ -98,6 +98,60 @@ function VisitorSkeleton() {
   );
 }
 
+/** The simple values of an event's props, as one quiet line. */
+function propsLine(props: string) {
+  try {
+    const parsed: unknown = JSON.parse(props || '{}');
+    return Object.entries(parsed as object)
+      .filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value))
+      .map(([key, value]) => `${key}: ${value}`)
+      .join(' · ');
+  } catch {
+    return '';
+  }
+}
+
+const SHORT = 12;
+
+/** What the visitor opened and did, latest first. */
+function Journey({ events }: { events: JourneyEvent[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? events : events.slice(0, SHORT);
+  return (
+    <section className="mb-6">
+      <h2 className="mb-3 text-card-title text-fg">What they did</h2>
+      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        {shown.map((entry, index) => (
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: two events can share a moment
+            key={`${entry.ts}-${index}`}
+            className="flex h-10 items-center gap-4 border-b border-line-subtle px-4 last:border-b-0"
+          >
+            <span className="tabular w-28 shrink-0 text-control text-fg-meta">{clock(entry.ts)}</span>
+            {entry.kind === 'track' ? (
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <Tag tone="brand">{entry.name}</Tag>
+                <span className="truncate text-hint text-fg-meta">{propsLine(entry.props)}</span>
+              </span>
+            ) : (
+              <span className="min-w-0 flex-1 truncate font-mono text-mono text-fg-muted">{entry.path}</span>
+            )}
+          </div>
+        ))}
+        {events.length > SHORT ? (
+          <button
+            type="button"
+            onClick={() => setAll(!all)}
+            className="h-10 w-full border-t border-line-subtle text-control text-fg-muted hover:bg-hover"
+          >
+            {all ? 'Show fewer' : `Show the latest ${events.length}`}
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function VisitorView({ current, data }: { current: Project; data: VisitorData }) {
   const navigate = useNavigate();
   const remove = useDeleteVisitor(current.id);
@@ -117,7 +171,10 @@ function VisitorView({ current, data }: { current: Project; data: VisitorData })
               {label}
             </h1>
             <p className="mt-1 truncate text-body text-fg-muted">
-              {who.email ?? 'Anonymous visitor. No identify call has named them yet.'}
+              {who.email ??
+                (who.externalId
+                  ? 'Identified by id. The site sends no email.'
+                  : 'Anonymous visitor. No identify call has named them yet.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -177,6 +234,8 @@ function VisitorView({ current, data }: { current: Project; data: VisitorData })
           </div>
         </section>
 
+        {data.journey.length > 0 ? <Journey events={data.journey} /> : null}
+
         <section>
           <h2 className="mb-3 text-card-title text-fg">Recordings</h2>
           <div className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -233,6 +292,16 @@ function VisitorView({ current, data }: { current: Project; data: VisitorData })
           <Property label="Visitor id">
             <span className="font-mono text-mono">{who.id}</span>
           </Property>
+          <Property label="Came from">
+            {data.origin
+              ? [data.origin.source, data.origin.campaign].filter(Boolean).join(' · ')
+              : 'Not recorded'}
+          </Property>
+          {data.origin ? (
+            <Property label="First page">
+              <span className="font-mono text-mono">{data.origin.landing}</span>
+            </Property>
+          ) : null}
           <Property label="First seen">{clock(who.firstSeen)}</Property>
           <Property label="Last seen">{ago(who.lastSeen)}</Property>
           <Property label="Location">

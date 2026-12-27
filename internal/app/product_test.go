@@ -88,6 +88,37 @@ func TestProduct(t *testing.T) {
 	backend.do("POST", p+"/events", obj{"name": "paid"}, 400, nil)
 	reader.do("POST", p+"/events", obj{"name": "paid", "userId": "user-1"}, 403, nil)
 
+	// The backend lists its users; the report counts them, browser or not.
+	backend.do("POST", p+"/people", obj{"people": []obj{
+		{"id": "ws_1:user-1", "signedUpAt": now, "traits": obj{"userId": "user-1", "workspaceName": "Acme"}},
+		{"id": "ws_1:user-1", "signedUpAt": now, "traits": obj{"userId": "user-1", "workspaceName": "Acme"}},
+		{"id": "ws_2:user-1", "signedUpAt": now, "traits": obj{"userId": "user-1", "workspaceName": "Bolt"}},
+	}}, 202, &accepted)
+	if accepted.Accepted != 2 {
+		t.Fatalf("accepted %d people", accepted.Accepted)
+	}
+	backend.do("POST", p+"/people", obj{"people": []obj{}}, 400, nil)
+	backend.do("POST", p+"/people", obj{"people": []obj{{"id": " "}}}, 400, nil)
+	backend.do("POST", p+"/people", obj{"people": []obj{{"id": "x", "traits": []string{"no"}}}}, 400, nil)
+	reader.do("POST", p+"/people", obj{"people": []obj{{"id": "x"}}}, 403, nil)
+	var users struct {
+		Total, Signups int
+		Items          []struct {
+			ID       string
+			Accounts []string
+		}
+	}
+	reader.do("GET", p+"/users?days=30", nil, 200, &users)
+	if users.Total != 1 || users.Signups != 1 || len(users.Items[0].Accounts) != 2 {
+		t.Fatalf("users = %+v", users)
+	}
+	backend.do("POST", p+"/visitors/erase", obj{"externalIdPrefix": "ws_1:"}, 200, nil)
+	backend.do("POST", p+"/visitors/erase", obj{"query": "ws_2:user-1"}, 200, nil)
+	reader.do("GET", p+"/users", nil, 200, &users)
+	if users.Total != 0 {
+		t.Fatalf("users after erasing = %+v", users)
+	}
+
 	var traffic struct {
 		Totals struct{ Visits, Visitors int }
 	}

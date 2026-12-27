@@ -98,6 +98,18 @@ type Analytics interface {
 	// DeleteSourceMaps removes a release's maps and says how many went.
 	DeleteSourceMaps(ctx context.Context, projectID, release string) (int, error)
 
+	// PutPeople stores what a backend says about its users, replacing what
+	// it said before.
+	PutPeople(ctx context.Context, people []Person, at int64) error
+	// DeletePeople forgets the person with this external id or, with prefix,
+	// everyone whose external id starts with it.
+	DeletePeople(ctx context.Context, projectID, externalID string, prefix bool) error
+	// Users reports who signed up, where they came from and what they did.
+	Users(ctx context.Context, q UsersQuery) (Users, error)
+	// Journey is a visitor's first visit (nil when none is kept) and their
+	// latest page views and tracked events, newest first.
+	Journey(ctx context.Context, projectID, anonymousID string, limit int) (*Origin, []JourneyEvent, error)
+
 	// GetState reads a small named value of a project ("" when unset).
 	GetState(ctx context.Context, projectID, name string) (string, error)
 	SetState(ctx context.Context, projectID, name, value string, at int64) error

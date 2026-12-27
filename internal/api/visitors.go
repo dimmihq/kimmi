@@ -39,8 +39,13 @@ func (a *API) getVisitor(w http.ResponseWriter, r *http.Request, _ *principal, p
 		a.fail(w, r, err)
 		return
 	}
+	origin, journey, err := a.Store.Journey(r.Context(), proj.ID, v.AnonymousID, 200)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"visitor": v, "stats": stats, "activity": activity,
-		"recordings": a.recordingViews(recs.Items)})
+		"origin": origin, "journey": journey, "recordings": a.recordingViews(recs.Items)})
 }
 
 func (a *API) deleteVisitor(w http.ResponseWriter, r *http.Request, _ *principal, proj store.Project) {
@@ -84,6 +89,14 @@ func (a *API) eraseVisitors(w http.ResponseWriter, r *http.Request, _ *principal
 		ids, err = a.Store.FindVisitors(r.Context(), proj.ID, in.Query)
 	}
 	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	person, prefix := in.Query, in.ExternalIDPrefix != nil
+	if prefix {
+		person = *in.ExternalIDPrefix
+	}
+	if err := a.Store.DeletePeople(r.Context(), proj.ID, person, prefix); err != nil {
 		a.fail(w, r, err)
 		return
 	}

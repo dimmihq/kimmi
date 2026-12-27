@@ -26,6 +26,7 @@ import {
   Timer,
   TrendingUp,
   User,
+  UserPlus,
   Users,
   UsersRound,
 } from 'lucide-react';
@@ -84,6 +85,15 @@ export const PROJECT_PAGES: NavPage[] = [
     href: '/visitors',
     description: 'People and the sessions they recorded',
     keywords: ['users', 'people', 'identify', 'returning', 'cohorts', 'accounts'],
+  },
+  {
+    key: 'users',
+    needs: 'analytics',
+    label: 'Users',
+    icon: UserPlus,
+    href: '/users',
+    description: 'Who signed up, where they came from and what they did',
+    keywords: ['signups', 'sign-ups', 'registrations', 'attribution', 'source', 'acquisition', 'people'],
   },
   {
     key: 'funnels',
@@ -152,7 +162,7 @@ export const PROJECT_PAGES: NavPage[] = [
 /** How the sidebar groups a project's pages. */
 export const PROJECT_GROUPS: { label: string; keys: string[] }[] = [
   { label: 'Replay', keys: ['recordings', 'live', 'visitors'] },
-  { label: 'Analytics', keys: ['analytics', 'funnels', 'heatmaps'] },
+  { label: 'Analytics', keys: ['analytics', 'users', 'funnels', 'heatmaps'] },
   { label: 'Release', keys: ['flags'] },
   { label: 'Quality', keys: ['errors', 'friction', 'performance', 'feedback'] },
 ];

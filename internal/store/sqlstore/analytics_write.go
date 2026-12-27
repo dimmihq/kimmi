@@ -338,6 +338,9 @@ func (d *DB) LastVisitAt(ctx context.Context, projectID string) (int64, error) {
 func (d *DB) DeleteAnalyticsBefore(ctx context.Context, projectID string, before int64) (int, error) {
 	var n int64
 	err := d.tx(ctx, func(c conn) error {
+		if err := keepOrigins(ctx, c, projectID, before); err != nil {
+			return err
+		}
 		if _, err := c.exec(ctx, "DELETE FROM events WHERE project_id = ? AND ts < ?", projectID, before); err != nil {
 			return err
 		}
@@ -405,6 +408,7 @@ func (d *DB) deleteVisitorAnalytics(ctx context.Context, c conn, projectID, visi
 		{"DELETE FROM feedback WHERE project_id = ? AND (visitor_key = ? OR visit_id IN (" + sessions + "))", []any{projectID, key, visitorID, projectID}},
 		{"DELETE FROM visits WHERE id IN (" + sessions + ")", []any{visitorID, projectID}},
 		{"DELETE FROM visits WHERE project_id = ? AND visitor_key = ?", []any{projectID, key}},
+		{"DELETE FROM origins WHERE project_id = ? AND visitor_key = ?", []any{projectID, key}},
 		{"DELETE FROM notes WHERE session_id IN (" + sessions + ")", []any{visitorID, projectID}},
 		{"DELETE FROM shares WHERE session_id IN (" + sessions + ")", []any{visitorID, projectID}},
 	} {
@@ -419,7 +423,7 @@ func (d *DB) deleteVisitorAnalytics(ctx context.Context, c conn, projectID, visi
 // recordings. It runs inside DeleteProject's transaction.
 func deleteProjectAnalytics(ctx context.Context, c conn, projectID string) error {
 	for _, table := range []string{"events", "visits", "feedback", "notes", "shares", "project_state", "stats_daily", "events_daily", "heat_daily",
-		"funnel_daily", "funnel_visits", "known_visitors", "cohort_weekly", "sourcemaps"} {
+		"funnel_daily", "funnel_visits", "known_visitors", "cohort_weekly", "sourcemaps", "people", "origins"} {
 		if _, err := c.exec(ctx, "DELETE FROM "+table+" WHERE project_id = ?", projectID); err != nil {
 			return err
 		}

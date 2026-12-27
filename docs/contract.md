@@ -110,6 +110,7 @@ Every row carries `org_id`; anything project-scoped carries `project_id`. Ids ar
 - `feedback(id, org_id, project_id, visit_id, visitor_key, path, body, email, created_at, seen)`
 - `stats_daily(project_id, day, dim, k, visits, pageviews, bounces, duration_ms, new_visitors, time_ms, scroll_sum, scroll_n, exits, sketch)`, `events_daily(project_id, day, kind, name, path, n, visits, value, aux, num, first_ts, last_ts, label, props, last_visit)`, `heat_daily(project_id, day, path, device, x, y, n)`, `funnel_daily(project_id, day, funnel_id, step, visits)`, `funnel_visits(visit_id, funnel_id, project_id, day, step)`, `known_visitors(project_id, visitor_key, first_week, weeks)`, `cohort_weekly(project_id, cohort, week, visitors)`: what the analytics pages read (see Daily tables)
 - `sourcemaps(id, org_id, project_id, release, name, base, size_bytes, data, created_at)` unique on `(project_id, release, name)`; `data` is the map, gzipped; `base` the file name it is looked up by
+- `people(project_id, external_id, org_id, traits json, signed_up_at, updated_at)` and `origins(project_id, visitor_key, at, source, channel, campaign, landing)`: see Users
 - `salts(day, salt)` the secret of each day's cookieless hashes; only today's is kept
 - `project_state(project_id, name, value, updated_at)` when an alert last fired, which week's digest was sent. The row with an empty `project_id` and name `geo` holds the instance's address lookup level
 
@@ -453,6 +454,28 @@ Heatmap = { clicks, cells: { x /* percent of the page width */, y /* steps of 10
 - A funnel counts visits that did its steps in order within the window; one event advances at most one step.
 - Heatmap device classes go by viewport width: Mobile under 768, Tablet under 1024, Desktop from there. `snapshot` names a recording that shows the page, already masked in the browser, to draw under the map.
 - Cohorts and the active counts leave out cookieless visitors, who get a new identity every day.
+
+### Users
+
+`GET /projects/{id}/users?days=` (viewer) answers who a product's users are, for the project's identified visitors and the people its backend listed:
+
+```ts
+Users = { total, signups, previous /* sign-ups in the window before */, active /* seen in the window */, idle /* sign-ups that did nothing after it */,
+          days: { date, signups }[], sources, channels, campaigns, landings, countries: { name, count }[] /* of the window's sign-ups, top 10 */,
+          items: ProductUser[] /* latest sign-up first, at most 500 */ }
+ProductUser = { id, visitorId /* "" when only the backend named them */, name, email, accounts: string[], signedUpAt, exact: boolean, signupPath,
+                origin: Origin | null, country, countryCode, lastSeen, visits, actions, topActions: { name, count }[] }
+Origin = { source /* a host, a utm_source or "Direct" */, channel, campaign, landing, at }
+```
+
+- One person is one `userId` trait or, without it, one external id, whatever number of browsers and accounts they have. `accounts` comes from the traits `workspaceName`, `company`, `account` or `organization`.
+- They signed up at the earliest time the backend's `signedUpAt` or a `signedUpAt` trait says (milliseconds or RFC 3339); else when they did the tracked event `signed_up`; else `exact` is false and it is when kimmi first saw them.
+- `origin` is their first visit, if it began before they signed up; otherwise it is unknown (`null`, counted as `Unknown`). A site that starts kimmi only after the sign-up can say it in the event: `kimmi.track('signed_up', { source, channel, campaign, landing })`, used when no earlier visit has a source.
+- `actions` counts tracked events other than `signed_up` and the SDK's own `$` events.
+- The origin of an identified visitor is kept (`origins`) when the retention deletes the visit it came from, until the visitor is erased.
+- `GET /visitors/{vid}` also returns `origin` and `journey: { ts, kind: "page"|"track", name, path, label, props, visitId }[]`, the latest 200, newest first.
+
+`POST /projects/{id}/people` (member, `write` token) with `{ people: { id, traits?: object /* at most 4 KB */, signedUpAt?: number /* ms */ }[] }` (1 to 500) answers `202 { accepted }`. `id` is the id the site gives `kimmi.identify`. Sending someone again replaces what was known of them, so a backend can send its whole list on a schedule. Kept in `people`; `POST /visitors/erase` removes them by the same `query` (as an external id) or `externalIdPrefix`.
 
 ### Events from a backend
 
