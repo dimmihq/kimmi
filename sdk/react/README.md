@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@dimmi/kimmi-react"><img alt="Latest version" src="https://img.shields.io/npm/v/@dimmi/kimmi-react?label=npm&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
-  <a href="https://www.npmjs.com/package/@dimmi/kimmi-react"><img alt="React 18+" src="https://img.shields.io/badge/React-18%2B-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+  <a href="https://github.com/dimmihq/kimmi/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dimmihq/kimmi?label=release&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
+  <a href="https://github.com/dimmihq/kimmi/tree/main/sdk/react"><img alt="React 18+" src="https://img.shields.io/badge/React-18%2B-00BC7D?style=for-the-badge&labelColor=002C22"></a>
   <a href="https://github.com/dimmihq/kimmi/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00BC7D?style=for-the-badge&labelColor=002C22"></a>
 </p>
 
@@ -123,7 +123,7 @@ Every call is safe on the server and before kimmi has started: there it does not
 
 ## Privacy
 
-Masking, consent and what is captured are settings of the project, read from your kimmi server. In markup, `data-private` or the `kimmi-mask` class masks an element's text and `kimmi-block` leaves it out. See [`@dimmi/kimmi-browser`](../browser/README.md).
+Masking, consent and what is captured are settings of the project, read from your kimmi server. In markup, `data-private` or the `kimmi-mask` class masks an element's text and `kimmi-block` leaves it out. See [`@dimmi/kimmi-browser`](https://github.com/dimmihq/kimmi/tree/main/sdk/browser).
 
 ## License
 

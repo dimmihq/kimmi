@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@dimmi/kimmi-node"><img alt="Latest version" src="https://img.shields.io/npm/v/@dimmi/kimmi-node?label=npm&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
-  <a href="https://www.npmjs.com/package/@dimmi/kimmi-node"><img alt="Node 18+" src="https://img.shields.io/badge/Node-18%2B-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+  <a href="https://github.com/dimmihq/kimmi/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dimmihq/kimmi?label=release&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
+  <a href="https://github.com/dimmihq/kimmi/tree/main/sdk/node"><img alt="Node 18+" src="https://img.shields.io/badge/Node-18%2B-00BC7D?style=for-the-badge&labelColor=002C22"></a>
   <a href="https://github.com/dimmihq/kimmi/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00BC7D?style=for-the-badge&labelColor=002C22"></a>
 </p>
 
@@ -208,7 +208,7 @@ await kimmi.uploadSourceMap({ name: 'assets/app-4f2a.js', release: 'v1.4.0', map
 
 ## Example
 
-[`examples/node-express`](../../examples/node-express): a page, an Express server, a tracked order and a thrown error.
+[`examples/node-express`](https://github.com/dimmihq/kimmi/tree/main/examples/node-express): a page, an Express server, a tracked order and a thrown error.
 
 ## License
 

@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@dimmi/kimmi-react-native"><img alt="Latest version" src="https://img.shields.io/npm/v/@dimmi/kimmi-react-native?label=npm&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
-  <a href="https://www.npmjs.com/package/@dimmi/kimmi-react-native"><img alt="React Native iOS and Android" src="https://img.shields.io/badge/React%20Native-iOS%20%26%20Android-00BC7D?style=for-the-badge&labelColor=002C22"></a>
+  <a href="https://github.com/dimmihq/kimmi/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/dimmihq/kimmi?label=release&style=for-the-badge&labelColor=002C22&color=00BC7D"></a>
+  <a href="https://github.com/dimmihq/kimmi/tree/main/sdk/react-native"><img alt="React Native iOS and Android" src="https://img.shields.io/badge/React%20Native-iOS%20%26%20Android-00BC7D?style=for-the-badge&labelColor=002C22"></a>
   <a href="https://github.com/dimmihq/kimmi/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00BC7D?style=for-the-badge&labelColor=002C22"></a>
 </p>
 
