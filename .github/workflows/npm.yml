@@ -1,0 +1,58 @@
+# Publishes the npm packages listed in sdk/packages.txt (@dimmi/kimmi-browser,
+# -react, -node, -react-native), each at the version in its own package.json.
+# One whose version is already on npm is left alone. Only ever started by
+# hand, because a published version can't be taken back:
+#
+#   gh workflow run npm.yml
+#
+# Repository secret: NPM_TOKEN, an npm token that may publish to @dimmi.
+name: npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The npm tag to publish under.
+        type: choice
+        options: [latest, next]
+        default: latest
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag }}
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: Build, test and publish
+        run: |
+          [ -n "$NODE_AUTH_TOKEN" ] || { echo "NPM_TOKEN is not set"; exit 1; }
+          grep -v '^#' sdk/packages.txt | while read -r dir; do
+            [ -n "$dir" ] || continue
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            pnpm --filter "$name" --if-present run build
+            pnpm --filter "$name" --if-present run test
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+              continue
+            fi
+            (cd "$dir" && pnpm publish --access public --tag "$TAG" --no-git-checks --provenance)
+          done
